@@ -9,7 +9,7 @@ import os
 from .weekly_catalog import canonical, load_catalog
 from .weekly_preferences import weekly_profile, blocked
 from .weekly_stock import fridge, applied
-from .weekly_prices import live_prices, refreshing
+from .pricing.api import live_prices, refreshing
 
 from fastapi import APIRouter
 from pydantic import Field, field_validator
@@ -23,7 +23,7 @@ from .integrations.llm.client import get_llm_client, LLMError
 from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .meal_plan_schemas import MealPlanInput
 from .models import Ingredient, Kitchenware, UserKitchenware, WeeklyMealDay, WeeklyMealPlan
-from .prices import get_offers
+from .pricing.api import get_offers
 from .household.api import restrictions_for
 from .kernel.errors import fail
 from .kernel.security import key

@@ -14,7 +14,7 @@ from .preferences import legacy_key, features, annotate, catalog_key
 from .rating_store import profile_for, rating_for, save_rating
 from .recipe_schemas import RecipeRatingInput
 from .recipe_rules import catalog_recipes, rank_recipes, TO_TASTE
-from .prices import get_offers
+from .pricing.api import get_offers
 from .shopping import merge_pending,shopping_list
 from .shopping_schemas import ConfirmedItems
 from .weekly_preferences import blocked, weekly_profile

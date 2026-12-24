@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Request, Response
 from .inventory_schemas import FoodName
 from sqlalchemy import select
-from . import shopping_live
+from .pricing import api as pricing
 from .kernel.envelope import ok
 from .kernel.deps import Member, Ident
 from .kernel.ratelimit import rate
@@ -20,7 +20,7 @@ LIVE_FETCHES_PER_MINUTE = 20
 
 
 def limited_compare(request, user_id, name):
-    return shopping_live.compare_cached(
+    return pricing.compare_cached(
         name, before_fetch=lambda: rate(request, "live_prices", str(user_id), LIVE_FETCHES_PER_MINUTE))
 
 

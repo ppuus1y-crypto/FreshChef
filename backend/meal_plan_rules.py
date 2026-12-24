@@ -9,7 +9,7 @@ from .weekly_preferences import blocked
 from .weekly_stock import allocate, applied
 from .weekly_catalog import catalog_options
 from .recipe_rules import conflict
-from .shopping_rules import select_quotes
+from .pricing.api import select_quotes
 
 class NoFeasiblePlan(ValueError): pass
 

@@ -31,3 +31,5 @@ class MasterPatch(StrictBody):
         if not self.model_fields_set or any(getattr(self,k) is None for k in self.model_fields_set):
             raise ValueError("必須提供 name 或 active")
         return self
+
+Unit=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=30)]

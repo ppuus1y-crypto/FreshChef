@@ -21,7 +21,7 @@ from .m2_host import build_service
 from .recipes import router as recipes_router
 from .shopping import router as shopping_router
 from .shopping_actions import router as shopping_actions_router
-from .prices import router as prices_router
+from .pricing.interface.router import router as prices_router
 from .nutrition.router import router as nutrition_router
 from .meal_plans import router as meal_plan_router
 from .kernel.errors import APIError, DomainError
@@ -39,7 +39,7 @@ def failure(status,code,message):
 @asynccontextmanager
 async def lifespan(app):
     if os.getenv("M6_WARM_CACHE") == "1" and os.getenv("M6_MARKET_CACHE"):
-        from .weekly_prices import live_prices
+        from .pricing.infrastructure.price_cache import live_prices
         live_prices()
     yield
 
