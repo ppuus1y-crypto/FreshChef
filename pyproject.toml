@@ -23,5 +23,5 @@ dependencies = [
 dev = ["pytest>=8,<10"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "backend/m2/tests"]
 pythonpath = ["."]
