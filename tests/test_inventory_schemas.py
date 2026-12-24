@@ -2,7 +2,8 @@
 import unittest
 from datetime import date,timedelta
 from pydantic import ValidationError
-from backend.inventory_schemas import IngredientCreate, IngredientPatch, Estimate, Consume, MasterCreate, MasterPatch
+from backend.inventory.interface.schemas import IngredientCreate, IngredientPatch, Estimate, Consume
+from backend.kernel.schemas import MasterCreate, MasterPatch
 from backend.household.schemas import Ownership
 from backend.inventory_rules import expiry_status
 

@@ -24,7 +24,7 @@ REQUIRED = (
     "tests/test_e2e_support.py", "docs/operations/e2e.md",
     "compose.restore.yaml", "scripts/backup_restore.py", "scripts/schema_state.py", "scripts/backup_ci_fixture.py",
     "tests/test_backup_restore.py", "docs/operations/security-backup.md",
-    "backend/observability.py", "backend/ops.py", "deploy/logging.json",
+    "backend/kernel/observability.py", "backend/ops/router.py", "deploy/logging.json",
     "frontend/src/admin_status.ts", "tests/test_observability.py", "docs/operations/observability.md",
     "scripts/check_observability_runtime.py",
     "compose.demo.yaml", "scripts/demo_init.py", "scripts/demo_environment.py",

@@ -1,6 +1,6 @@
 """M7 member operations. The original shopping endpoints retain their semantics."""
 from fastapi import APIRouter, Request, Response
-from ..inventory_schemas import FoodName
+from ..kernel.schemas import FoodName
 from sqlalchemy import select
 from ..pricing import api as pricing
 from ..kernel.envelope import ok

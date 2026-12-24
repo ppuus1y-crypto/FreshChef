@@ -1,6 +1,6 @@
 """Base request model shared by every context's Pydantic schemas."""
 from typing import Annotated
-from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
 
 class StrictBody(BaseModel):
@@ -33,3 +33,6 @@ class MasterPatch(StrictBody):
         return self
 
 Unit=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=30)]
+
+ID=Annotated[int,Field(strict=True,ge=1,lt=2**63)]
+FoodName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=80)]

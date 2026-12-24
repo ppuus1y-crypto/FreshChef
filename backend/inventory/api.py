@@ -9,6 +9,7 @@ from .domain.errors import BatchNotFound  # noqa: F401  (callers may want to cat
 from .domain.stock_batch import StockBatch  # noqa: F401
 from .infrastructure.wiring import services
 from .interface import presenters
+from .interface.schemas import ExpirySource, IngredientFields, Stock, Storage  # noqa: F401  (request types other contexts reuse)
 
 
 def add_batch(session, owner_id, values, source="confirmed_intake", *, estimate_missing=None) -> StockBatch:

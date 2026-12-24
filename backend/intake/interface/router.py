@@ -11,7 +11,7 @@ from ...kernel.security import invalid
 from ...identity.api import authorized
 from ..infrastructure.models import OCRRecord
 from ...inventory import api as inventory
-from ...inventory_schemas import PhotoIntakeBatch
+from .schemas import PhotoIntakeBatch
 from ...kernel.clock import today_tw
 from ...kernel.envelope import ok
 from ..infrastructure.category_projection import project_recognition

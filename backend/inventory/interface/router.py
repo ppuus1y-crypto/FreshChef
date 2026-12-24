@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from ...food_knowledge import api as food
 from ...identity.api import authorized
-from ...inventory_schemas import IngredientCreate, IngredientPatch, Consume, Estimate, Status
+from .schemas import IngredientCreate, IngredientPatch, Consume, Estimate, Status
 from ...kernel.clock import today_tw
 from ...kernel.deps import Member, Ident, QueryID, days_value, bool_query
 from ...kernel.envelope import ok, message

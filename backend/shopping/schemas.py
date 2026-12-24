@@ -4,7 +4,8 @@ from typing import Annotated
 from pydantic import Field,field_validator,model_validator
 from ..kernel.schemas import (StrictBody, Unit)  # noqa: F401  (Unit re-exported)
 from ..kernel.numbers import (decimal_number)  # noqa: F401  (re-exported)
-from ..inventory_schemas import FoodName, ID, Storage, IngredientFields, ExpirySource
+from ..inventory.api import Storage, IngredientFields, ExpirySource
+from ..kernel.schemas import FoodName, ID
 from datetime import date
 
 class ShoppingFields(StrictBody):

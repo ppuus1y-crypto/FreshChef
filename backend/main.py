@@ -28,7 +28,7 @@ from .kernel.errors import APIError, DomainError
 from .kernel.paths import REPO_ROOT
 from .kernel.http_safety import ResponseSafetyMiddleware, security_headers
 from .kernel.observability import Monitor, ObservabilityMiddleware
-from .ops import router as ops_router, DatabaseProbe
+from .ops.router import router as ops_router, DatabaseProbe
 
 ROOT=REPO_ROOT
 CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"

@@ -4,7 +4,7 @@ import json
 import re
 
 from ...kernel.paths import BACKEND_DIR
-from ...food_knowledge.api import OFFICIAL_CATEGORIES
+from ...food_knowledge.api import OFFICIAL_CATEGORIES  # noqa: F401  (re-exported for the recognition projection)
 from ...m2.ingredient_classification import classify_ingredient, ingredient_name_key
 from ...m2.intake_projection import public_candidates, public_item
 

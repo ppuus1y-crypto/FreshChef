@@ -1,13 +1,11 @@
-"""食材與主檔 Pydantic 驗證；保留 V1.3.5 欄位與 PATCH 未傳語意。"""
+"""食材 Pydantic 驗證；保留 V1.3.5 欄位與 PATCH 未傳語意。"""
 from datetime import date
 import re
 from typing import Annotated, Literal
-from pydantic import Field, StringConstraints, field_validator, model_validator
+from pydantic import StringConstraints, field_validator, model_validator
 
-from .kernel.schemas import StrictBody, MasterName, MasterCreate, MasterPatch  # noqa: F401  (re-exported)
+from ...kernel.schemas import StrictBody, ID, FoodName
 
-ID=Annotated[int,Field(strict=True,ge=1,lt=2**63)]
-FoodName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=80)]
 Storage=Literal["refrigerated","frozen","room_temperature"]
 Stock=Literal["remaining","depleted"]
 ExpirySource=Literal["label","estimated","unknown"]
@@ -79,26 +77,6 @@ class IngredientPatch(IngredientFields):
         if not self.model_fields_set:
             raise ValueError("PATCH 不可為空")
         return self
-
-class PhotoIntakeItem(StrictBody):
-    """Quick save accepts unknown storage instead of inventing a location."""
-    name: FoodName
-    storage: Storage|None=None
-    category_ids: list[ID]=Field(default_factory=list)
-    purchase_date: date
-    expiry_date: date|None=None
-    estimate_expiry: bool|None=None
-    shelf_life: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=40)]|None=None
-    _dates=field_validator("purchase_date","expiry_date",mode="before")(IngredientFields.parse_date.__func__)
-
-    @field_validator("category_ids")
-    @classmethod
-    def unique_categories(cls,value):
-        return sorted(set(value))
-
-
-class PhotoIntakeBatch(StrictBody):
-    items: Annotated[list[PhotoIntakeItem], Field(min_length=1,max_length=6)]
 
 
 class Consume(StrictBody):

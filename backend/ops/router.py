@@ -12,12 +12,12 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
-from .kernel.paths import REPO_ROOT
-from .kernel.db import database_url
-from .kernel.security import Claims,require
-from .identity.api import authorized
-from .integrations.llm import openai_compat as ai_provider
-from .integrations.mail import smtp as mail_provider
+from ..kernel.paths import REPO_ROOT
+from ..kernel.db import database_url
+from ..kernel.security import Claims, require
+from ..identity.api import authorized
+from ..integrations.llm import openai_compat as ai_provider
+from ..integrations.mail import smtp as mail_provider
 
 router = APIRouter(prefix="/api/v1", include_in_schema=False)
 ALEMBIC_INI = REPO_ROOT / "alembic.ini"

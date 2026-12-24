@@ -5,7 +5,8 @@ from types import SimpleNamespace
 from unittest.mock import patch
 import pytest
 from pydantic import ValidationError
-from backend.inventory_schemas import PhotoIntakeBatch, IngredientPatch, IngredientCreate
+from backend.intake.interface.schemas import PhotoIntakeBatch
+from backend.inventory.interface.schemas import IngredientPatch, IngredientCreate
 from backend.inventory import api as inventory_api
 from backend.inventory.domain.expiry import estimate_expiry
 from backend.inventory.domain.factory import register

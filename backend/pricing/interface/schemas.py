@@ -2,9 +2,8 @@
 from decimal import Decimal
 from typing import Annotated,Literal
 from pydantic import Field,field_validator,model_validator
-from ...kernel.schemas import StrictBody, Unit
+from ...kernel.schemas import StrictBody, Unit, FoodName
 from ...kernel.numbers import decimal_number
-from ...inventory_schemas import FoodName
 
 class DemoOffer(StrictBody):
     store: Literal["全聯","家樂福","愛買","大全聯","好市多"]

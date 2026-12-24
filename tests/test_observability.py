@@ -10,7 +10,8 @@ import jwt
 import pytest
 from fastapi.testclient import TestClient
 from backend.main import create_app
-from backend import observability as ob, ops, ai_provider, mail_provider
+from backend import observability as ob, ai_provider, mail_provider
+from backend.ops import router as ops
 from backend.errors import APIError
 from backend.security import now
 
