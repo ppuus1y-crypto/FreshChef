@@ -8,7 +8,7 @@ import logging,re
 from functools import lru_cache
 from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StringConstraints,ValidationError
-from .llm_client import LLMClient,LLMError,SCHEMAS,TASKS
+from .integrations.llm.client import LLMClient,LLMError,SCHEMAS,TASKS
 from .recipe_rules import norm,STAPLES
 from .synonyms import group,canonical,SYNONYMS,same_food,substitute
 from .recipe_sources import SOURCE

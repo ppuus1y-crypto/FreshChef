@@ -11,7 +11,7 @@ from datetime import date,timedelta
 from typing import Annotated
 from typing import Any
 from pydantic import BaseModel,ConfigDict,Field,ValidationError
-from .llm_client import LLMClient,LLMError,TASKS
+from .integrations.llm.client import LLMClient,LLMError,TASKS
 from .recipe_rules import is_staple,missing_ingredients,CATALOG_MODEL
 from .recipe_schemas import MAX_COUNT
 

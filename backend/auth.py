@@ -11,7 +11,7 @@ from .kernel.envelope import ok, message, utc
 from .core.audit import audit
 from .kernel.ratelimit import Limiter, rate  # noqa: F401  (re-exported: main.py and tests import them from here)
 from .kernel.db import transaction
-from .mail_provider import smtp_config, send_reset
+from .integrations.mail.smtp import smtp_config, send_reset
 from .models import User, Admin, UserSession, PasswordReset, FamilySettings, AdminLog
 from .schemas import Register, Login, ForgotPassword, ResetPassword, UserUpdate, ChangePassword, AdminLogin
 from .security import APIError, fail, invalid, unauthorized, now, digest, issue, require, authorized, Claims

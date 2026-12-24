@@ -6,7 +6,7 @@
 """
 from typing import Annotated
 from pydantic import BaseModel,ConfigDict,StringConstraints,ValidationError
-from .llm_client import LLMClient,LLMError,TASKS
+from .integrations.llm.client import LLMClient,LLMError,TASKS
 
 FAILED_NOTE="翻譯暫時無法使用，以下為英文原文。"
 

@@ -19,7 +19,7 @@ from .kernel.envelope import ok
 from .kernel.deps import Member
 from .inventory_rules import today_tw
 from .kernel.schemas import StrictBody
-from .llm_client import get_llm_client, LLMError
+from .integrations.llm.client import get_llm_client, LLMError
 from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .meal_plan_schemas import MealPlanInput
 from .models import Ingredient, Kitchenware, UserKitchenware, WeeklyMealDay, WeeklyMealPlan

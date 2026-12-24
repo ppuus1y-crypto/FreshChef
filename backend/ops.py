@@ -15,7 +15,8 @@ from sqlalchemy.pool import NullPool
 from .kernel.paths import REPO_ROOT
 from .kernel.db import database_url
 from .security import Claims, require, authorized
-from . import ai_provider, mail_provider
+from .integrations.llm import openai_compat as ai_provider
+from .integrations.mail import smtp as mail_provider
 
 router = APIRouter(prefix="/api/v1", include_in_schema=False)
 ALEMBIC_INI = REPO_ROOT / "alembic.ini"

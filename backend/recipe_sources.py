@@ -12,7 +12,7 @@ from fractions import Fraction
 from typing import Protocol
 from urllib.parse import quote
 from urllib.request import Request,build_opener,ProxyHandler
-from .ai_provider import NoRedirect
+from .integrations.http import NoRedirect
 from .master_lists import KITCHENWARE
 from .synonyms import canonical,norm
 

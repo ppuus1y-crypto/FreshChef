@@ -16,8 +16,8 @@ from typing import Protocol
 from urllib.error import HTTPError
 from urllib.parse import quote,urlsplit
 from urllib.request import Request,build_opener,ProxyHandler
-from .ai_provider import NoRedirect,strict_json
-from .llm_client import LLMClient,LLMError,get_ollama_client,is_cooling,cool,TASKS
+from .integrations.http import NoRedirect,strict_json
+from .integrations.llm.client import LLMClient,LLMError,get_ollama_client,is_cooling,cool,TASKS
 from .master_lists import KITCHENWARE,CUISINES
 from .allergen_tags import allergen_tags
 from .synonyms import norm,same_food

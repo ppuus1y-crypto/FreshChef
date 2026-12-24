@@ -45,3 +45,15 @@ def test_compat_aliases_contain_no_logic():
     for name in ("clock", "errors", "cloud", "http_safety", "observability", "db"):
         text = (BACKEND / f"{name}.py").read_text(encoding="utf-8")
         assert "sys.modules[__name__] = _m" in text and len(text.splitlines()) <= 8, name
+
+
+def test_integrations_depend_only_on_kernel_and_themselves():
+    """integrations are adapters for contexts to call; they must never import a business context."""
+    root = BACKEND / "integrations"
+    for file in root.rglob("*.py"):
+        package_depth = len(file.relative_to(BACKEND).parts) - 1  # folders between backend/ and the file
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.level > package_depth:
+                top = (node.module or "").split(".")[0]
+                assert node.level == package_depth + 1 and top in {"kernel", "integrations"}, (
+                    f"{file.relative_to(BACKEND).as_posix()} imports {'.' * node.level}{node.module}")
