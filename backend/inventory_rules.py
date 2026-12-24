@@ -1,7 +1,7 @@
 """Compat module: expiry rules moved to backend.inventory.domain.expiry (pure, advisor-based) and storage
 rules to backend.food_knowledge. The historical function signatures are kept here for older callers."""
-from .food_knowledge.domain.food_names import normalize_food_name  # noqa: F401  (re-exported)
-from .food_knowledge.domain.storage_rules import storage_rule  # noqa: F401  (re-exported)
+from .food_knowledge.api import normalize_food_name
+from .food_knowledge.api import storage_rule
 from .inventory.domain.expiry import expiry_status, parse_shelf_life  # noqa: F401  (re-exported)
 from .inventory.domain.expiry import estimate_expiry as _estimate
 from .inventory.infrastructure.food_knowledge_adapter import FoodKnowledgeAdapter

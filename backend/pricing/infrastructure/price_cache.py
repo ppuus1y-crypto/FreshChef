@@ -27,7 +27,7 @@ EXCLUDE = re.compile(
 SIZE = re.compile(r"(\d+(?:\.\d+)?)(?:\s*[-~至]\s*\d+(?:\.\d+)?)?\s*(公斤|kg|公克|克|g|ml|毫升|cc|公升|l)", re.I)
 _guard = Lock()
 _next_refresh = 0.0
-_log = logging.getLogger(__name__)
+_log = logging.getLogger("backend.weekly_prices")  # name kept from before the module moved
 
 
 def package(name, title):

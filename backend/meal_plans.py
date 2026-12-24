@@ -6,14 +6,15 @@ from .kernel.errors import fail
 from .kernel.security import invalid
 from .identity.api import authorized
 from .kernel.deps import Member,Ident
-from .models import RecipeCatalog,WeeklyMealPlan,Kitchenware,UserKitchenware
+from .models import RecipeCatalog,WeeklyMealPlan
+from .household import api as household
 from .household.api import restrictions_for
-from .recipes import catalog_rows, snapshot, save_recipe, owned_recipe
+from .recipes.interface.router import catalog_rows, snapshot, save_recipe, owned_recipe
 from .inventory_rules import today_tw
-from .preferences import legacy_key, features, annotate, catalog_key
-from .rating_store import profile_for, rating_for, save_rating
-from .recipe_schemas import RecipeRatingInput
-from .recipe_rules import catalog_recipes, rank_recipes, TO_TASTE
+from .recipes.application.preferences import legacy_key, features, annotate, catalog_key
+from .recipes.infrastructure.rating_store import profile_for, rating_for, save_rating
+from .recipes.interface.schemas import RecipeRatingInput
+from .recipes.application.rules import catalog_recipes, rank_recipes, TO_TASTE
 from .pricing.api import get_offers
 from .shopping.api import merge_pending, shopping_list, ConfirmedItems
 from .weekly_preferences import blocked, weekly_profile
@@ -55,9 +56,7 @@ def owned(s,uid,ident,lock=False):
 def create(data:MealPlanInput,claims:Member):
     with authorized(claims) as (s,u,_):
         restrictions=restrictions_for(s,u.id)
-        tools=set(s.scalars(select(Kitchenware.name).join(UserKitchenware,UserKitchenware.kitchenware_id==Kitchenware.id)
-            .where(UserKitchenware.user_id==u.id,Kitchenware.active.is_(True))
-            .with_for_update(read=True,of=Kitchenware)))
+        tools=household.owned_tool_names(s,u.id,lock=True)
         profile=weekly_profile(s,u.id)
         try:
             total,days,purchases=build_plan(data.budget,data.people,tools,restrictions,get_offers(s),catalog_rows(s),profile)

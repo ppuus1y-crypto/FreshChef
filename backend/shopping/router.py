@@ -6,7 +6,7 @@ from ..kernel.errors import fail
 from ..kernel.security import invalid
 from ..identity.api import authorized
 from ..kernel.deps import Member, Ident
-from ..models import Recipe, RecipeIngredient  # TODO(recipes context): read through recipes.api
+from ..recipes import api as recipes
 from .models import ShoppingItem
 from .schemas import ShoppingInput, ShoppingPatch, ShoppingFromRecipe
 from ..food_knowledge.api import canonical
@@ -70,10 +70,8 @@ def merge_pending(s,uid,items):
 @router.post("/shopping/from-recipe",operation_id="post_shopping_from_recipe")
 def from_recipe(data:ShoppingFromRecipe,claims:Member):
     with authorized(claims) as (s,u,_):
-        recipe=s.scalar(select(Recipe.id).where(Recipe.id==data.recipe_id,Recipe.user_id==u.id).with_for_update())
-        if recipe is None:fail(404,"NOT_FOUND","食譜不存在或不可存取")
-        missing={(canonical(name),unit) for name,unit in s.execute(select(RecipeIngredient.name,RecipeIngredient.unit).where(
-            RecipeIngredient.user_id==u.id,RecipeIngredient.recipe_id==recipe,RecipeIngredient.available.is_(False)))}
+        missing=recipes.missing_ingredients(s,u.id,data.recipe_id)
+        if missing is None:fail(404,"NOT_FOUND","食譜不存在或不可存取")
         # 驗證整批，僅接受已保存的缺料名稱及單位，數量由使用者確認。
         if any((canonical(x.name),x.unit) not in missing for x in data.items):
             invalid("採買項目不在此食譜缺料清單")

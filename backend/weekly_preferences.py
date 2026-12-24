@@ -1,7 +1,7 @@
 """M6 always honours negative ratings, even with personal ranking off."""
 from sqlalchemy import select
 from .models import Recipe, RecipeRating
-from .preferences import PreferenceProfile
+from .recipes.application.preferences import PreferenceProfile
 
 
 class WeeklyProfile(PreferenceProfile):

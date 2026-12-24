@@ -2,34 +2,32 @@
 from fastapi import APIRouter, Depends, Query
 from collections import Counter
 from sqlalchemy import select, func
-from pydantic import ValidationError
-from .kernel.envelope import ok
-from .kernel.errors import fail
-from .kernel.security import invalid
-from .identity.api import authorized
-from .kernel.deps import Member,Ident
-from .inventory import api as inventory
-from .inventory_rules import today_tw
-from .models import (Kitchenware,UserKitchenware,
-    Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCatalog,RecipeRating)
-from .household.api import restrictions_for  # noqa: F401  (also imported from here by older callers)
-from .recipe_schemas import RecipeRequest,ChatRequest,CompleteRecipe,RecipeRatingInput
-from .recipe_rules import (is_staple,is_aromatic,norm,conflict,rank_recipes,completion_hash,missing_ingredients,usable_tools,kitchenware_note,
-    catalog_recipes,rank_group,by_group,spread,CATALOG_MODEL,CATALOG_VERSION,TO_TASTE,catalog_note)
-from .kernel.clock import Clock,get_clock
-from .integrations.llm.client import LLMClient,get_llm_client
-from .llm_rerank import choose,rule_reason,days_left,PROMPT_VERSION,RULE_MODEL
-from .recipe_sources import RecipeSource,get_recipe_source,SOURCE
-from .web_recipes import WebSource,get_web_recipe_source,fits,SOURCE as WEB_SOURCE,NOTE as WEB_NOTE
-from .recipe_library import save_web_recipes
-from .preferences import PreferenceReader,get_preference_reader,dish_key
-from .chat_settings import asks_settings,settings,describe
-from .recipe_chat import CHAT_PROMPT_VERSION,parse,rule_wish,chooser,understood,matched,prefer,hit,is_food,repair,Wish,DISH_FORMS,stock_only,without_stock_words,amounts,without_amounts,asked_stock,FILLER
-from .recipe_translate import translate,FAILED_NOTE
-from .food_knowledge.domain.synonyms import canonical,same_food,substitute
-from .food_knowledge.domain import diets
-from .preferences import catalog_key, annotate, features
-from .rating_store import profile_for, rating_for, save_rating, key_for
+from ...kernel.envelope import ok
+from ...kernel.errors import fail
+from ...kernel.security import invalid
+from ...identity.api import authorized
+from ...kernel.deps import Member, Ident
+from ...inventory import api as inventory
+from ...inventory_rules import today_tw
+from ...household import api as household
+from ..infrastructure.models import (Recommendation, Recipe, RecipeIngredient, RecipeStep, RecipeKitchenware, CookingHistory, RecipeCatalog, RecipeRating)
+from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)
+from .schemas import RecipeRequest, ChatRequest, CompleteRecipe, RecipeRatingInput
+from ..application.rules import (is_staple, is_aromatic, conflict, rank_recipes, completion_hash, missing_ingredients, usable_tools, kitchenware_note, catalog_recipes, rank_group, by_group, spread, CATALOG_VERSION, TO_TASTE, catalog_note)
+from ...kernel.clock import Clock, get_clock
+from ...integrations.llm.client import LLMClient, get_llm_client
+from ..application.rerank import choose, rule_reason, days_left, PROMPT_VERSION, RULE_MODEL
+from ..infrastructure.mealdb_source import RecipeSource, get_recipe_source, SOURCE
+from ..infrastructure.web_recipes import WebSource, get_web_recipe_source, fits, SOURCE as WEB_SOURCE, NOTE as WEB_NOTE
+from ..infrastructure.library import save_web_recipes
+from ..application.preferences import PreferenceReader, get_preference_reader, dish_key
+from ..application.chat_settings import asks_settings, settings, describe
+from ..application.chat import CHAT_PROMPT_VERSION, parse, rule_wish, chooser, understood, matched, prefer, hit, is_food, repair, Wish, DISH_FORMS, stock_only, without_stock_words, amounts, without_amounts, asked_stock, FILLER
+from ..application.translate import translate, FAILED_NOTE
+from ...food_knowledge.api import canonical, substitute
+from ...food_knowledge.api import diets
+from ..application.preferences import catalog_key
+from ..infrastructure.rating_store import profile_for, rating_for, save_rating, key_for
 
 router=APIRouter(prefix="/api/v1")
 
@@ -51,9 +49,8 @@ def priority_ids(foods,data):
 
 def snapshot(s,uid,data,today):
     foods=stock_pool(s,uid,today)
-    tools=[{"id":r.id,"name":r.name} for r in s.scalars(select(Kitchenware)
-           .where(Kitchenware.active.is_(True)).order_by(Kitchenware.id).with_for_update(read=True,of=Kitchenware))]
-    owned_tool_ids=set(s.scalars(select(UserKitchenware.kitchenware_id).where(UserKitchenware.user_id==uid)))
+    tools=household.active_tools(s)
+    owned_tool_ids=household.owned_tool_ids(s,uid)
     for key,rows in (("ingredient_ids",foods),("kitchenware_ids",tools)):
         if key in data and not set(data[key])<={r["id"] for r in rows}: invalid(key+" 包含不可使用項目")
     # 可用庫存全部都算有；ingredient_ids 只是「這次想優先用的」（priority_ids），不再限制只能用勾選的。
@@ -539,9 +536,8 @@ def details(s,row):
                  for r in s.scalars(select(RecipeIngredient).where(RecipeIngredient.user_id==row.user_id,
                     RecipeIngredient.recipe_id==row.id).order_by(RecipeIngredient.id))]
     steps=list(s.scalars(select(RecipeStep.instruction).where(RecipeStep.recipe_id==row.id).order_by(RecipeStep.step_no)))
-    tool_rows=list(s.execute(select(Kitchenware.id,Kitchenware.name).join(RecipeKitchenware,RecipeKitchenware.kitchenware_id==Kitchenware.id)
-                        .where(RecipeKitchenware.recipe_id==row.id).order_by(Kitchenware.id)))
-    owned=set(s.scalars(select(UserKitchenware.kitchenware_id).where(UserKitchenware.user_id==row.user_id)))
+    tool_rows=household.tool_names(s,s.scalars(select(RecipeKitchenware.kitchenware_id).where(RecipeKitchenware.recipe_id==row.id)))
+    owned=household.owned_tool_ids(s,row.user_id)
     # 可用廚具＝擁有且在推薦時勾選（沒勾選＝擁有的全部）；推薦與詳細都用推薦當時的勾選，結果一致。
     request=s.scalar(select(Recommendation.request_json).where(Recommendation.id==row.recommendation_id)) if row.recommendation_id else None
     usable=usable_tools(owned,(request or {}).get("kitchenware_ids"))

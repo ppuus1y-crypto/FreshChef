@@ -13,7 +13,7 @@ from pathlib import Path
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import quote, urljoin, urlsplit
 
-log = logging.getLogger(__name__)
+log = logging.getLogger("backend.shopping_live")  # name kept from before the module moved
 
 SITES = {
     "全聯福利中心": "https://shop.pxgo.com.tw/hourArrive/category/{}",

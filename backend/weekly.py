@@ -22,8 +22,9 @@ from .kernel.schemas import StrictBody
 from .integrations.llm.client import get_llm_client, LLMError
 from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .meal_plan_schemas import MealPlanInput
-from .models import Ingredient, Kitchenware, UserKitchenware, WeeklyMealDay, WeeklyMealPlan
+from .models import Ingredient, WeeklyMealDay, WeeklyMealPlan
 from .pricing.api import get_offers
+from .household import api as household
 from .household.api import restrictions_for
 from .kernel.errors import fail
 from .kernel.security import key
@@ -114,8 +115,7 @@ def draft(data: Draft, claims: Member):
     start = date.fromisoformat(data.week_start)
     with authorized(claims) as (s, user, _):
         uid = user.id
-        tools = set(s.scalars(select(Kitchenware.name).join(UserKitchenware)
-                              .where(UserKitchenware.user_id == uid, Kitchenware.active.is_(True))))
+        tools = household.owned_tool_names(s, uid)
         restrictions = weekly_restrictions(s, uid, data.exclude)
         preferences = weekly_profile(s, uid, data.preferences)
         urgent = list(dict.fromkeys(s.scalars(select(Ingredient.name).where(
@@ -194,8 +194,7 @@ def swap(data: Swap, claims: Member):
         enabled = payload.get("enabled", payload["available"])
         profile = weekly_profile(s, user.id, enabled)
         stock = fridge(s, user.id, date.fromisoformat(plan["week_start"]), today_tw())
-        tools = set(s.scalars(select(Kitchenware.name).join(UserKitchenware)
-                              .where(UserKitchenware.user_id == user.id, Kitchenware.active.is_(True))))
+        tools = household.owned_tool_names(s, user.id)
         restrictions = weekly_restrictions(s, user.id, payload["exclude"])
         offers, catalog = price_inputs(s)
     days = plan["days"]

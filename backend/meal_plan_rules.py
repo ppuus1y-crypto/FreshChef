@@ -2,13 +2,13 @@
 from collections import Counter,defaultdict
 from decimal import Decimal, ROUND_CEILING
 from itertools import combinations, combinations_with_replacement
-from .preferences import PreferenceProfile, catalog_key, legacy_key, features
-from .food_knowledge.domain.reference_lists import ALLERGEN_CATEGORIES
+from .recipes.application.preferences import PreferenceProfile, catalog_key, legacy_key, features
+from .food_knowledge.api import ALLERGEN_CATEGORIES
 from .weekly_search import components, overlap, repetition, protein_variety, weekly_paths
 from .weekly_preferences import blocked
 from .weekly_stock import allocate, applied
 from .weekly_catalog import catalog_options
-from .recipe_rules import conflict
+from .recipes.application.rules import conflict
 from .pricing.api import select_quotes
 
 class NoFeasiblePlan(ValueError): pass

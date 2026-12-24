@@ -77,3 +77,14 @@ def search_catalog(session, keyword="", category_id=None):
         if row.default_unit is not None: item["default_unit"]=row.default_unit
         items.append(item)
     return items
+
+# --- vocabulary and rules other contexts also use (modules are exposed as namespaces) ---
+from .domain import allergens, diets, health, matching, reference_lists, synonyms  # noqa: F401,E402
+from .domain import food_names as ingredient_master  # noqa: F401,E402  (the module; ``food_names`` above is the function)
+from .domain.allergens import SPECIES_EXTRA  # noqa: F401,E402
+from .domain.diets import KEYS  # noqa: F401,E402
+from .domain.food_names import names  # noqa: F401,E402
+from .domain.health import is_low_oil_low_salt  # noqa: F401,E402
+from .domain.matching import OTHER_EGGS  # noqa: F401,E402
+from .domain.reference_lists import CUISINES, recipe_problems  # noqa: F401,E402
+from .domain.synonyms import substitute_names  # noqa: F401,E402

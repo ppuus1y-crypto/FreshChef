@@ -11,7 +11,7 @@ from backend.preferences import StoredPreferences,RatingPreferences,PreferencePr
 from backend.recipe_chat import Wish,chooser,hit,parse,prefer,rule_wish,SYSTEM
 from backend.recipe_rules import conflict,catalog_recipes,missing_ingredients,rank_group,rank_recipes
 from backend.recipe_schemas import RecipeRequest
-from backend.recipes import candidate_limit,finish,preference_state,refresh
+from backend.recipes.interface.router import candidate_limit,finish,preference_state,refresh
 from tests.test_llm_recommend import FakeLLM
 
 TODAY=date(2026,12,22)

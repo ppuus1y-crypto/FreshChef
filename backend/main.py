@@ -18,7 +18,7 @@ from .household.router import router as family_router
 from .notifications.router import router as notifications_router
 from .intake.interface.router import router as recognition_router
 from .intake.infrastructure.m2_acl import build_service
-from .recipes import router as recipes_router
+from .recipes.interface.router import router as recipes_router
 from .shopping.router import router as shopping_router
 from .shopping.actions import router as shopping_actions_router
 from .pricing.interface.router import router as prices_router

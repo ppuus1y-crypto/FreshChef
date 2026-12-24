@@ -3,7 +3,7 @@ import pytest
 from backend.synonyms import same_food,substitute,substitute_map
 from backend.recipe_rules import catalog_recipes,conflict
 from backend.recipe_chat import asked_stock
-from backend.recipes import priority_ids
+from backend.recipes.interface.router import priority_ids
 from backend.llm_rerank import rule_reason
 
 DATA={"servings":2,"exclude_dislikes":True,"allow_missing":True,"difficulty":"all"}

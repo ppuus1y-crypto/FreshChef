@@ -1,7 +1,7 @@
 """對話裡說要用的庫存（asked_stock）與優先食材的排序（不連資料庫）。"""
 import pytest
 from backend.recipe_chat import asked_stock
-from backend.recipes import priority_ids,priority_foods
+from backend.recipes.interface.router import priority_ids,priority_foods
 from backend.llm_rerank import rule_reason
 
 # chef 示範帳號的庫存品名（scripts 種子清單）

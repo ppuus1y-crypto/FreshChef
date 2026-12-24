@@ -6,7 +6,7 @@ from backend.health_rules import is_low_oil_low_salt
 from backend.recipe_rules import catalog_recipes
 from backend.recipe_sources import meal_to_row,MealDbRecipeSource,MAX_RESPONSE
 from backend.recipe_translate import FAILED_NOTE
-from backend.recipes import refresh,finish
+from backend.recipes.interface.router import refresh,finish
 from backend.llm_rerank import choose,RULE_MODEL
 from tests.test_llm_recommend import FakeLLM
 
