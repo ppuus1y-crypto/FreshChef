@@ -15,8 +15,8 @@ from fastapi import APIRouter
 from pydantic import Field, field_validator
 from sqlalchemy import delete, select
 
-from .auth import ok
-from .ingredients import Member
+from .api.envelope import ok
+from .api.deps import Member
 from .inventory_rules import today_tw
 from .inventory_schemas import StrictBody
 from .llm_client import get_llm_client, LLMError

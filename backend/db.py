@@ -1,13 +1,13 @@
 """資料庫設定；懶建立 Engine，所有請求使用獨立交易。"""
 import os
 from functools import lru_cache
-from pathlib import Path
 from contextlib import contextmanager
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, URL
 from sqlalchemy.orm import Session
+from .core.paths import REPO_ROOT
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = REPO_ROOT
 load_dotenv(ROOT / ".env")
 
 def database_url() -> URL:

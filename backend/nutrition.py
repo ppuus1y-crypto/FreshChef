@@ -2,9 +2,9 @@
 from fastapi import APIRouter
 from sqlalchemy import select,func,or_
 from sqlalchemy.exc import SQLAlchemyError
-from .auth import ok
+from .api.envelope import ok
 from .security import authorized,invalid,fail
-from .ingredients import Member
+from .api.deps import Member
 from .models import FoodNutrition
 from .nutrition_rules import SOURCE,NUTRIENTS,query_text,result_rows
 

@@ -1,19 +1,18 @@
 """API-022、049～052、054～058：會員廚具及後台主檔，停用保留歷史關聯。"""
 import json
 from typing import Annotated,Literal
-from fastapi import APIRouter,Depends,Query
+from fastapi import APIRouter,Query
 from sqlalchemy import select,delete,func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert
-from .auth import ok,message,audit
-from .security import Claims,authorized,require,fail,invalid
+from .api.envelope import ok,message
+from .core.audit import audit
+from .security import authorized,fail,invalid
 from .models import Kitchenware,UserKitchenware,FoodCategory
 from .inventory_schemas import Ownership,MasterCreate,MasterPatch
-from .ingredients import Ident
+from .api.deps import Ident, Member, Admin
 
 router=APIRouter(prefix="/api/v1")
-Member=Annotated[Claims,Depends(require("user"))]
-Admin=Annotated[Claims,Depends(require("admin"))]
 
 def master_data(row): return {"id":row.id,"name":row.name,"active":row.active}
 

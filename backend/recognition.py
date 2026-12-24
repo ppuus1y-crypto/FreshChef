@@ -5,7 +5,7 @@ from typing import Literal
 from fastapi import APIRouter,Request
 from starlette.datastructures import UploadFile
 from starlette.concurrency import run_in_threadpool
-from .ingredients import Member
+from .api.deps import Member
 from .security import authorized,fail,invalid
 from .models import OCRRecord
 from .recognition_categories import project_recognition

@@ -4,9 +4,9 @@ from typing import Literal
 from fastapi import APIRouter,Depends
 from sqlalchemy import case,and_,select,update
 from sqlalchemy.dialects.postgresql import insert
-from .auth import ok,message,utc
+from .api.envelope import ok,message,utc
 from .security import authorized,fail
-from .ingredients import Member,Ident,days_value,bool_query
+from .api.deps import Member,Ident,days_value,bool_query
 from .inventory_rules import today_tw
 from .models import Ingredient,Notification
 from .household_schemas import NotificationUpdate

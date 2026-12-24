@@ -1,5 +1,4 @@
 """FastAPI 入口；全部 60 支原契約 API 已有實作，原 YAML 保留。"""
-from pathlib import Path
 from contextlib import asynccontextmanager
 import os
 from starlette.middleware.cors import CORSMiddleware
@@ -24,11 +23,12 @@ from .prices import router as prices_router
 from .nutrition import router as nutrition_router
 from .meal_plans import router as meal_plan_router
 from .security import APIError
+from .core.paths import REPO_ROOT
 from .http_safety import ResponseSafetyMiddleware, security_headers
 from .observability import Monitor, ObservabilityMiddleware
 from .ops import router as ops_router, DatabaseProbe
 
-ROOT=Path(__file__).resolve().parents[1]
+ROOT=REPO_ROOT
 CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"
 
 def failure(status,code,message):

@@ -2,12 +2,13 @@
 from fastapi import APIRouter
 from sqlalchemy import select,func,text,delete
 from sqlalchemy.exc import OperationalError,IntegrityError
-from .auth import ok,utc,audit
+from .api.envelope import ok,utc
+from .core.audit import audit
 from .security import invalid,fail,authorized
 from .db import transaction
 from .models import PriceComparison
 from .shopping_rules import FIELDS,filter_values
-from .masters import Admin
+from .api.deps import Admin
 from .price_schemas import PriceOffersInput
 from .price_admin_rules import replacement_detail
 

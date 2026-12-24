@@ -3,9 +3,10 @@ from fastapi import APIRouter, Depends, Query
 from collections import Counter
 from sqlalchemy import select, func
 from pydantic import ValidationError
-from .auth import ok
+from .api.envelope import ok
 from .security import authorized,invalid,fail
-from .ingredients import Member,Ident,owned,cat_map,serialize,remaining_batches,change_stock_status
+from .api.deps import Member,Ident
+from .ingredients import owned,cat_map,serialize,remaining_batches,change_stock_status
 from .inventory_rules import today_tw
 from .models import (Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestriction,
     Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCatalog,RecipeRating)

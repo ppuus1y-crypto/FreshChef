@@ -1,10 +1,11 @@
 """API-010～020：會員隔離、日期狀態、庫存與類別關聯（SQLAlchemy ORM）。"""
 from datetime import timedelta
-from typing import Annotated, Literal
-from fastapi import APIRouter, Depends, Query, Path
+from typing import Literal
+from fastapi import APIRouter, Depends
 from sqlalchemy import select, delete, text, func
-from .auth import ok, message, utc
-from .security import Claims, authorized, require, invalid, fail, now
+from .api.deps import Member, Ident, QueryID, days_value, bool_query
+from .api.envelope import ok, message, utc
+from .security import authorized, invalid, fail, now
 from .models import Ingredient, IngredientCategory, FoodCategory, FoodCatalog, FoodCatalogCategory
 from .recognition_categories import OFFICIAL_CATEGORIES
 from .inventory_rules import estimate_expiry as suggest_expiry, expiry_status, normalize_food_name, storage_rule, today_tw
@@ -12,19 +13,8 @@ from .inventory_schemas import IngredientCreate, IngredientPatch, PhotoIntakeBat
 from .synonyms import canonical
 
 router=APIRouter(prefix="/api/v1")
-Member=Annotated[Claims,Depends(require("user"))]
-Ident=Annotated[int,Path(ge=1,lt=2**63)]
-QueryID=Annotated[int|None,Query(ge=1,lt=2**63)]
 STATUSES=("expired","expiring","fresh","unknown","depleted")
 COLUMNS=("id","name","catalog_id","purchase_date","expiry_date","opened_date","expiry_source","batch_source","storage","notes","stock_status","updated_at","review_pending","shelf_life")
-
-def days_value(days:int=Query(3)):
-    if days not in (1,3,5): invalid("days 僅接受 1、3、5")
-    return days
-
-def bool_query(value):
-    if value not in ("true","false"): invalid("布林查詢參數僅接受 true、false")
-    return value=="true"
 
 def owned(session,uid,ident,lock=False):
     stmt=select(Ingredient).where(Ingredient.id==ident,Ingredient.user_id==uid,Ingredient.deleted_at.is_(None))

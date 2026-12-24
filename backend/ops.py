@@ -2,9 +2,9 @@
 from __future__ import annotations
 
 from functools import lru_cache
-from pathlib import Path
 from threading import Lock
 import time
+
 import os
 from alembic.config import Config
 from alembic.script import ScriptDirectory
@@ -12,12 +12,13 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
+from .core.paths import REPO_ROOT
 from .db import database_url
 from .security import Claims, require, authorized
 from . import ai_provider, mail_provider
 
 router = APIRouter(prefix="/api/v1", include_in_schema=False)
-ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+ALEMBIC_INI = REPO_ROOT / "alembic.ini"
 PROBE_TTL_SECONDS = 5
 
 

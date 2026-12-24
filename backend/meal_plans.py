@@ -1,9 +1,9 @@
 """API-059～061：會員七晚餐預算規劃及快照轉採買。"""
 from fastapi import APIRouter
 from sqlalchemy import select
-from .auth import ok,utc
+from .api.envelope import ok,utc
 from .security import authorized,invalid,fail
-from .ingredients import Member,Ident
+from .api.deps import Member,Ident
 from .models import RecipeCatalog,WeeklyMealPlan,Kitchenware,UserKitchenware
 from .recipes import restrictions_for, catalog_rows, snapshot, save_recipe, owned_recipe
 from .inventory_rules import today_tw

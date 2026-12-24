@@ -7,6 +7,8 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
+from .api.envelope import ok, message, utc
+from .core.audit import audit
 from .db import transaction
 from .mail_provider import smtp_config, send_reset
 from .models import User, Admin, UserSession, PasswordReset, FamilySettings, AdminLog
@@ -17,12 +19,6 @@ router=APIRouter(prefix="/api/v1")
 DUMMY_HASH=generate_password_hash(secrets.token_hex(32))
 RESET_MESSAGE="若信箱已註冊，將收到重設密碼通知"
 logger=logging.getLogger(__name__)
-
-def ok(data):
-    return {"success":True,"data":data}
-
-def message(text="操作成功"):
-    return ok({"message":text})
 
 def user_data(user):
     return {"id":user.id,"email":user.email,"display_name":user.display_name,"avatar_url":user.avatar_url}
@@ -53,9 +49,6 @@ def rate(request,action,identity,limit=10,status=429):
     ip=request.client.host if request.client else "unknown"
     if not lim.consume((action,"ip",ip),limit*5) or not lim.consume((action,"identity",identity.casefold()),limit):
         fail(status,"RATE_LIMITED" if status==429 else "FORBIDDEN","嘗試次數過多，請稍後再試")
-
-def audit(session,ident,actor,action,result,detail=""):
-    session.add(AdminLog(admin_id=ident,actor=actor,action=action,result=result,detail=detail))
 
 @router.post("/auth/register",status_code=201,operation_id="post_auth_register")
 def register(data:Register):
@@ -177,9 +170,6 @@ def admin_logout(claims:Claims=Depends(require("admin"))):
         active.revoked_at=now()
         audit(session,row.id,row.username,"logout","success")
     return message()
-
-def utc(value):
-    return value.isoformat().replace("+00:00","Z") if value else None
 
 @router.get("/admin/members",operation_id="get_admin_members")
 def admin_members(claims:Claims=Depends(require("admin"))):
