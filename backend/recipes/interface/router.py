@@ -7,12 +7,11 @@ from ...kernel.errors import fail
 from ...kernel.security import invalid
 from ...identity.api import authorized
 from ...kernel.deps import Member, Ident
-from ...inventory import api as inventory
 from ...kernel.clock import today_tw
 from ..infrastructure.models import (Recipe, CookingHistory, RecipeCatalog, RecipeRating)
 from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)
 from .schemas import RecipeRequest, ChatRequest, CompleteRecipe, RecipeRatingInput
-from ..domain.rules import conflict, completion_hash
+from ..domain.rules import completion_hash
 from ..application.validation import catalog_recipes
 from ...kernel.clock import Clock, get_clock
 from ...integrations.llm.client import LLMClient, get_llm_client
@@ -24,11 +23,11 @@ from ..domain.taste import PreferenceReader, dish_key
 from ..application.preferences import get_preference_reader
 from ..domain.chat_settings import asks_settings, settings, describe
 from ..application.chat import CHAT_PROMPT_VERSION, parse, rule_wish, understood, matched, hit, repair, Wish, stock_only, without_stock_words, amounts, without_amounts, asked_stock, FILLER
-from ...food_knowledge.api import canonical, substitute
 from ...food_knowledge.api import diets
 from ..domain.taste import catalog_key
 from ..infrastructure.rating_store import profile_for, rating_for, save_rating, key_for
 from ..application.candidates import (SEEN, candidates_for, catalog_row, details, held_back, main_blocked, owned_recipe, priority_ids, ranked_by, save_recipe, snapshot, unknown_words, unseen, use_external)
+from ..application.completion import complete_cooking
 from ..application.recommend import (GATE_NOTE, SETTINGS_SAID, VAGUE_STYLES, general_external, request_data, run, search_words, unowned_tools)
 
 router=APIRouter(prefix="/api/v1")
@@ -269,32 +268,6 @@ def detail(id:Ident,claims:Member):
 
 @router.post("/recipes/{id}/complete",operation_id="post_recipes_id_complete")
 def complete(id:Ident,body:CompleteRecipe,claims:Member):
-    req=body.request_id;changes,h=completion_hash(body,id)
+    changes,h=completion_hash(body,id)
     with authorized(claims) as (s,u,_):
-        old=s.scalar(select(CookingHistory).where(CookingHistory.user_id==u.id,CookingHistory.request_id==req).with_for_update())
-        if old:
-            if old.request_hash!=h: fail(409,"CONFLICT","request_id 已使用，內容不同")
-            return ok(old.result_json)
-        recipe=details(s,owned_recipe(s,u.id,id,True))
-        restrictions=restrictions_for(s,u.id)
-        names={canonical(r["name"]) for r in recipe["ingredients"]}
-        usable=lambda name:canonical(name) in names or any(substitute(name,n) for n in names)   # 鮪魚罐頭可以完成「鮪魚」的食譜
-        if conflict([r["name"] for r in recipe["ingredients"]]+[recipe["title"],*recipe["steps"]],restrictions,{"allergen"}):
-            invalid("食譜可能含家庭過敏食材，不能完成料理")
-        today=today_tw();rows=[]
-        # 全部檢查通過後才寫入，並依 ID 鎖定，任一失敗交易回滾。
-        for ident in sorted(changes):
-            food=inventory.lock_batch(s,u.id,ident)
-            if not usable(food.name) or food.stock_status!="remaining" or food.expiry_date is None or food.expiry_date<today:
-                invalid("食材不在食譜、已用完、已過期或效期未確認")
-            if conflict([food.name],restrictions,{"allergen"}): invalid("含家庭過敏食材")
-            rows.append(food)
-        cooking=CookingHistory(user_id=u.id,recipe_id=id,request_id=req,request_hash=h,result_json={})
-        s.add(cooking);s.flush()
-        for food in rows:
-            new=changes[food.id]
-            inventory.record_cooking_use(s,food,new,cooking.id)
-        s.flush()
-        result={"cooking_id":cooking.id,"updated_ingredients":inventory.present(s,u.id,rows,today)}
-        cooking.result_json=result
-        return ok(result)
+        return ok(complete_cooking(s,u.id,id,body.request_id,h,changes))

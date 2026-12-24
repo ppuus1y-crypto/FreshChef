@@ -19,7 +19,9 @@ from ...recipes.api import catalog_recipes, rank_recipes, TO_TASTE
 from ...pricing.api import get_offers
 from ...shopping.api import merge_pending, shopping_list, ConfirmedItems
 from ..application.preferences import blocked, weekly_profile
-from .draft_router import router as weekly_router, trim_plan_history
+from ..domain.meal_plan import MealPlan
+from ..infrastructure.repository import SqlMealPlanRepository
+from .draft_router import router as weekly_router
 from .schemas import MealPlanInput, PreferencePreviewInput
 from ..application.planner import build_plan, NoFeasiblePlan
 
@@ -63,11 +65,10 @@ def create(data:MealPlanInput,claims:Member):
             total,days,purchases=build_plan(data.budget,data.people,tools,restrictions,get_offers(s),catalog_rows(s),profile)
         except NoFeasiblePlan as exc:fail(422,"NO_FEASIBLE_PLAN",str(exc))
         # 每個報價完整複製到 JSONB，不透過外鍵重新計價。
-        row=WeeklyMealPlan(user_id=u.id,budget=data.budget,people=data.people,scope="dinner",
-            estimated_total=total,days=days,purchases=purchases)
-        s.add(row);s.flush();s.refresh(row)
-        trim_plan_history(s, u.id)
-        return ok(serialize(s,row,profile))
+        plans=SqlMealPlanRepository(s)
+        saved=plans.add(MealPlan(owner_id=u.id,budget=data.budget,people=data.people,estimated_total=total,days=days,purchases=purchases))
+        plans.trim_history(u.id)
+        return ok(serialize(s,plans.row(saved.id),profile))
 
 def build_preference_preview(rows,people,foods,tools,owned_ids,restrictions,profile,today):
     """無報價方案為獨立純規則，可離線驗證。"""

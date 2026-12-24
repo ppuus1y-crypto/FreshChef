@@ -59,3 +59,4 @@ def present(session, owner_id, batches, today) -> list[dict]:
 def estimate_expiry(name, storage, purchase_date, opened_date=None, shelf_life=None):
     """Suggested expiry for a food bought on a date (storage rules + package shelf life); needs no session."""
     return _estimate_expiry(FoodKnowledgeAdapter(), name, storage, purchase_date, opened_date, shelf_life)
+from .infrastructure.read_queries import set_pending_shopping_counter  # noqa: F401,E402

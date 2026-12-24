@@ -7,13 +7,14 @@ import json
 import time
 import os
 from ..application.catalog import canonical, load_catalog
+from ..domain.meal_plan import MealPlan, PlanChanged
+from ..infrastructure.repository import SqlMealPlanRepository
 from ..application.preferences import weekly_profile, blocked
 from ..application.stock import fridge, applied
 from ...pricing.api import live_prices, refreshing
 
 from fastapi import APIRouter
 from pydantic import Field, field_validator
-from sqlalchemy import delete, select
 
 from ...kernel.envelope import ok
 from ...kernel.deps import Member
@@ -23,7 +24,6 @@ from ...integrations.llm.client import get_llm_client, LLMError
 from ..application.planner import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .schemas import MealPlanInput
 from ...inventory import api as inventory
-from ...models import WeeklyMealDay, WeeklyMealPlan
 from ...pricing.api import get_offers
 from ...household import api as household
 from ...household.api import restrictions_for
@@ -111,7 +111,7 @@ def price_inputs(session):
     return offers, load_catalog(session, offers, os.getenv("M6_LOCAL_DEMO") == "1")
 
 
-@router.post("/meal-plans/draft")
+@router.post("/meal-plans/draft",operation_id="post_meal_plans_draft")
 def draft(data: Draft, claims: Member):
     start = date.fromisoformat(data.week_start)
     with authorized(claims) as (s, user, _):
@@ -183,7 +183,7 @@ class Swap(Confirmation):
     day: int = Field(ge=1, le=7)
 
 
-@router.post("/meal-plans/swap")
+@router.post("/meal-plans/swap",operation_id="post_meal_plans_swap")
 def swap(data: Swap, claims: Member):
     with authorized(claims) as (s, user, _):
         payload = verified(data, user.id)
@@ -212,59 +212,37 @@ def swap(data: Swap, claims: Member):
     return preview(plan, payload["mode"], payload["exclude"], bool(enabled and profile.stars), enabled)
 
 
-PLAN_LIMIT = 30
-
-
-def trim_plan_history(session, user_id):
-    # Both creation paths hold the member row lock until this transaction commits.
-    expired = (select(WeeklyMealPlan.id)
-               .where(WeeklyMealPlan.user_id == user_id)
-               .order_by(WeeklyMealPlan.created_at.desc(), WeeklyMealPlan.id.desc())
-               .offset(PLAN_LIMIT))
-    session.execute(delete(WeeklyMealPlan).where(
-        WeeklyMealPlan.user_id == user_id, WeeklyMealPlan.id.in_(expired)
-    ).execution_options(synchronize_session=False))
-
-
-@router.post("/meal-plans/confirm", status_code=201)
+@router.post("/meal-plans/confirm", status_code=201, operation_id="post_meal_plans_confirm")
 def confirm(data: Confirmation, claims: Member):
     with authorized(claims) as (s, user, _):
         payload = verified(data, user.id)
-        plan = payload["plan"]
+        plans = SqlMealPlanRepository(s)
         # authorized holds the user row lock through commit, including retries.
-        existing = s.scalar(select(WeeklyMealPlan.id).where(
-            WeeklyMealPlan.user_id == user.id, WeeklyMealPlan.draft_signature == data.signature))
+        existing = plans.find_id_by_signature(user.id, data.signature)
         if existing is not None:
             return ok({"id": existing})
         profile = weekly_profile(s, user.id, False)
         restrictions = weekly_restrictions(s, user.id, payload["exclude"])
-        for day in plan["days"]:
-            if blocked(profile, day.get("preference_key"), day["title"]) or saved_day_conflicts(day, restrictions):
-                fail(422, "PLAN_CHANGED", "評價或家庭限制已變更，請重新產生草稿。")
-        row = WeeklyMealPlan(**plan, draft_signature=data.signature)
-        s.add(row)
-        s.flush()
-        s.add_all(WeeklyMealDay(plan_id=row.id, day=d["day"], meal=d) for d in row.days)
-        s.flush()
-        trim_plan_history(s, user.id)
-        return ok({"id": row.id})
+        plan = payload["plan"]
+        week = MealPlan(owner_id=user.id, budget=plan["budget"], people=plan["people"], estimated_total=plan["estimated_total"],
+                        days=plan["days"], purchases=plan["purchases"], week_start=plan["week_start"], scope=plan["scope"],
+                        draft_signature=data.signature)
+        try:
+            week.ensure_still_allowed(lambda day: not (blocked(profile, day.get("preference_key"), day["title"])
+                                                        or saved_day_conflicts(day, restrictions)))
+        except PlanChanged as exc:
+            fail(exc.status, exc.code, exc.message)
+        plans.add(week)
+        plans.trim_history(user.id)
+        return ok({"id": week.id})
 
 
-@router.get("/meal-plans/week/{start}")
+@router.get("/meal-plans/week/{start}",operation_id="get_meal_plans_week_start")
 def by_week(start: date, claims: Member):
     with authorized(claims) as (s, user, _):
-        ident = s.scalar(select(WeeklyMealPlan.id).where(
-            WeeklyMealPlan.user_id == user.id, WeeklyMealPlan.week_start == start
-        ).order_by(WeeklyMealPlan.created_at.desc(), WeeklyMealPlan.id.desc()).limit(1))
-        return ok({"id": ident})
+        return ok({"id": SqlMealPlanRepository(s).latest_id_for_week(user.id, start)})
 
-@router.get("/meal-plans")
+@router.get("/meal-plans",operation_id="get_meal_plans")
 def history(claims: Member):
     with authorized(claims) as (s, user, _):
-        query = (select(WeeklyMealPlan.id, WeeklyMealPlan.week_start, WeeklyMealPlan.created_at,
-                        WeeklyMealPlan.people, WeeklyMealPlan.budget)
-                 .where(WeeklyMealPlan.user_id == user.id)
-                 .order_by(WeeklyMealPlan.created_at.desc(), WeeklyMealPlan.id.desc())
-                 .limit(PLAN_LIMIT))
-        return ok([dict(id=row.id, week_start=row.week_start, created_at=row.created_at,
-                        people=row.people, budget=float(row.budget)) for row in s.execute(query)])
+        return ok(SqlMealPlanRepository(s).recent(user.id))
