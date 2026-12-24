@@ -2,8 +2,7 @@
 from collections import Counter, defaultdict
 from decimal import Decimal
 import re
-from sqlalchemy import select
-from .models import Ingredient
+from .inventory import api as inventory
 from .weekly_catalog import measure
 
 AMOUNT = re.compile(r"^庫存[：:] *([0-9]{1,6}(?:[.][0-9]{1,3})?) *(公斤|公克|克|kg|g|公升|毫升|ml|cc|l|顆|粒) *$", re.I | re.M)
@@ -11,12 +10,7 @@ AMOUNT = re.compile(r"^庫存[：:] *([0-9]{1,6}(?:[.][0-9]{1,3})?) *(公斤|公
 
 def fridge(session, uid, start, today):
     batches = defaultdict(list)
-    rows = session.scalars(select(Ingredient).where(
-        Ingredient.user_id == uid, Ingredient.deleted_at.is_(None),
-        Ingredient.stock_status == "remaining", Ingredient.expiry_source == "label",
-        Ingredient.expiry_date >= max(start, today),
-        (Ingredient.purchase_date.is_(None) | (Ingredient.purchase_date <= today))
-    ).order_by(Ingredient.expiry_date, Ingredient.id))
+    rows = inventory.labelled_batches(session, uid, start, today)
     for row in rows:
         matches = AMOUNT.findall((row.notes or "").replace("\r", ""))
         if len(matches) != 1:

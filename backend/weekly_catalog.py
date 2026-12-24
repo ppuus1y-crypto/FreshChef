@@ -1,7 +1,6 @@
 """Read-only shared recipes. Supplemental packs are local M6 demo fixtures only."""
 from decimal import Decimal, ROUND_UP
-from sqlalchemy import select
-from .models import RecipeCatalog
+from .recipes import api as recipes
 from .recipes.application.rules import conflict, CHECK_AMOUNT_TAG
 from .food_knowledge.api import ALLERGEN_CATEGORIES
 
@@ -112,7 +111,7 @@ def load_catalog(session, offers, demo=False):
                  difficulty=r.difficulty, minutes=r.minutes, title=r.title.strip(), tools=r.required_kitchenware, ingredients=r.ingredients,
                  steps=r.steps, tags=r.tags, servings=r.servings, url=r.source_url,
                  license=r.source_license, demo=demo, id=r.id)
-            for r in session.scalars(select(RecipeCatalog).order_by(RecipeCatalog.id))]
+            for r in recipes.catalog_entries(session)]
 
 
 def catalog_options(rows, tools, restrictions, quotes, people):

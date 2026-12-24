@@ -50,6 +50,23 @@ class SqlStockBatchRepository:
             Ingredient.expiry_date <= cutoff).order_by(Ingredient.id)))
         return [mapper.to_domain(row, []) for row in rows]
 
+    def labelled_in_window(self, owner_id, start: date, today: date) -> list[StockBatch]:
+        """Remaining batches with a label expiry on/after max(start, today), bought on or before today, by expiry."""
+        rows = list(self.session.scalars(select(Ingredient).where(
+            Ingredient.user_id == owner_id, Ingredient.deleted_at.is_(None),
+            Ingredient.stock_status == "remaining", Ingredient.expiry_source == "label",
+            Ingredient.expiry_date >= max(start, today),
+            (Ingredient.purchase_date.is_(None) | (Ingredient.purchase_date <= today))
+        ).order_by(Ingredient.expiry_date, Ingredient.id)))
+        return [mapper.to_domain(row, []) for row in rows]
+
+    def names_expiring_between(self, owner_id, low: date, high: date) -> list[str]:
+        """Names of remaining batches expiring within [low, high], soonest first (duplicates kept)."""
+        return list(self.session.scalars(select(Ingredient.name).where(
+            Ingredient.user_id == owner_id, Ingredient.deleted_at.is_(None),
+            Ingredient.stock_status == "remaining",
+            Ingredient.expiry_date.between(low, high)).order_by(Ingredient.expiry_date, Ingredient.id)))
+
     def add(self, batch: StockBatch) -> StockBatch:
         row = mapper.new_row(batch)
         self.session.add(row)

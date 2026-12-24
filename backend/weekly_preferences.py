@@ -1,6 +1,5 @@
 """M6 always honours negative ratings, even with personal ranking off."""
-from sqlalchemy import select
-from .models import Recipe, RecipeRating
+from .recipes import api as recipes
 from .recipes.application.preferences import PreferenceProfile
 
 
@@ -15,10 +14,7 @@ class WeeklyProfile(PreferenceProfile):
 
 
 def weekly_profile(session, uid, enabled=True):
-    rows = session.execute(select(RecipeRating.preference_key, RecipeRating.stars,
-                                  RecipeRating.features, Recipe.title)
-                           .join(Recipe, Recipe.id == RecipeRating.recipe_id)
-                           .where(RecipeRating.user_id == uid, Recipe.user_id == uid)).all()
+    rows = recipes.rating_rows(session, uid)
     return WeeklyProfile(rows, enabled)
 
 

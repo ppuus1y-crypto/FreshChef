@@ -6,7 +6,8 @@ from .kernel.errors import fail
 from .kernel.security import invalid
 from .identity.api import authorized
 from .kernel.deps import Member,Ident
-from .models import RecipeCatalog,WeeklyMealPlan
+from .models import WeeklyMealPlan
+from .recipes import api as recipes
 from .household import api as household
 from .household.api import restrictions_for
 from .recipes.interface.router import catalog_rows, snapshot, save_recipe, owned_recipe
@@ -30,7 +31,7 @@ def rated_day(session, day):
     if day.get("preference_key"):
         return day
     if day.get("recipe_id") and day.get("source_url"):
-        row = session.get(RecipeCatalog, day["recipe_id"])
+        row = recipes.catalog_entry(session, day["recipe_id"])
         if row and row.title.strip() == day["title"] and row.source_url == day["source_url"]:
             return dict(day, preference_key=catalog_key({"source":row.source, "external_id":row.external_id}),
                         preference_features=features(row.ingredients, row.cuisine_tag),

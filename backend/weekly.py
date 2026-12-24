@@ -22,7 +22,8 @@ from .kernel.schemas import StrictBody
 from .integrations.llm.client import get_llm_client, LLMError
 from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .meal_plan_schemas import MealPlanInput
-from .models import Ingredient, WeeklyMealDay, WeeklyMealPlan
+from .inventory import api as inventory
+from .models import WeeklyMealDay, WeeklyMealPlan
 from .pricing.api import get_offers
 from .household import api as household
 from .household.api import restrictions_for
@@ -118,11 +119,7 @@ def draft(data: Draft, claims: Member):
         tools = household.owned_tool_names(s, uid)
         restrictions = weekly_restrictions(s, uid, data.exclude)
         preferences = weekly_profile(s, uid, data.preferences)
-        urgent = list(dict.fromkeys(s.scalars(select(Ingredient.name).where(
-            Ingredient.user_id == uid, Ingredient.deleted_at.is_(None),
-            Ingredient.stock_status == "remaining",
-            Ingredient.expiry_date.between(max(start, today_tw()), start+timedelta(days=6))
-        ).order_by(Ingredient.expiry_date, Ingredient.id))))
+        urgent = list(dict.fromkeys(inventory.names_expiring_between(s, uid, max(start, today_tw()), start+timedelta(days=6))))
         stock = fridge(s, uid, start, today_tw())
         offers, catalog = price_inputs(s)
     urgent = list(dict.fromkeys(canonical(name) for name in urgent))

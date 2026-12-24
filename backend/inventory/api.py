@@ -28,6 +28,16 @@ def expiring_batches(session, owner_id, cutoff) -> list[StockBatch]:
     return services(session).repo.expiring(owner_id, cutoff)
 
 
+def labelled_batches(session, owner_id, start, today) -> list[StockBatch]:
+    """Remaining batches with a printed (label) expiry on or after max(start, today), bought by today."""
+    return services(session).repo.labelled_in_window(owner_id, start, today)
+
+
+def names_expiring_between(session, owner_id, low, high) -> list[str]:
+    """Names of remaining batches expiring between two dates, soonest first."""
+    return services(session).repo.names_expiring_between(owner_id, low, high)
+
+
 def lock_batch(session, owner_id, batch_id) -> StockBatch:
     """One of the owner's batches under a row lock; raises BatchNotFound (404) otherwise."""
     return use_cases.lock_batch(services(session), owner_id, batch_id)
