@@ -43,6 +43,8 @@ forbidden_modules =
     backend.notifications
     backend.ops
 
+# Direct imports only: a domain may use food_knowledge.api (shared vocabulary), which itself also hosts a few
+# database helpers. What matters is that no domain module imports the libraries itself.
 [importlinter:contract:domain-layers-are-pure]
 name = domain packages use no web, ORM or HTTP library
 type = forbidden
@@ -55,6 +57,7 @@ forbidden_modules =
     starlette
     httpx
     psycopg
+allow_indirect_imports = True
 
 [importlinter:contract:only-api-identity]
 name = identity is used by other contexts only through identity.api

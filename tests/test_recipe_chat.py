@@ -79,7 +79,7 @@ class Match(unittest.TestCase):
 
     def test_known_time_first_within_group(self):
         from datetime import date
-        from backend.recipes.interface.router import finish
+        from backend.recipes.application.candidates import finish
         def cand(title,minutes):
             return {"title":title,"minutes":minutes,"difficulty":"easy","steps":["煮"],"warnings":[],"tool_ids":[],
                     "required_kitchenware":[],"ingredients":[{"ingredient_id":1,"name":"雞蛋","available":True}]}

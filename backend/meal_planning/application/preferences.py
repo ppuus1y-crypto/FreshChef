@@ -1,5 +1,6 @@
 """M6 always honours negative ratings, even with personal ranking off."""
 from ...recipes import api as recipes
+from ..domain.taste import blocked  # noqa: F401  (re-exported for callers)
 from ...recipes.api import PreferenceProfile
 
 
@@ -16,8 +17,3 @@ class WeeklyProfile(PreferenceProfile):
 def weekly_profile(session, uid, enabled=True):
     rows = recipes.rating_rows(session, uid)
     return WeeklyProfile(rows, enabled)
-
-
-def blocked(profile, key, title):
-    return bool(profile and (profile.stars.get(key) in (1, 2)
-                             or title.strip() in getattr(profile, "blocked_titles", ())))

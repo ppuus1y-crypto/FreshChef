@@ -39,7 +39,7 @@ FORBIDDEN_IN_DOMAIN = {"fastapi", "sqlalchemy", "pydantic", "starlette", "httpx"
 
 
 def test_domain_layers_are_pure():
-    """A context's domain/ may use the standard library, kernel and its own domain only."""
+    """A context's domain/ may use the standard library, kernel, its own domain and food_knowledge.api."""
     for file in BACKEND.glob("*/domain/*.py"):
         context = file.relative_to(BACKEND).parts[0]
         for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
@@ -50,8 +50,10 @@ def test_domain_layers_are_pure():
             elif isinstance(node, ast.ImportFrom):
                 # level 1 = this domain package; level 3 = backend; anything else crosses a layer
                 top = (node.module or "").split(".")[0]
-                assert node.level == 1 or (node.level == 3 and top == "kernel"), (
-                    f"{context}/domain/{file.name} imports {'.' * node.level}{node.module}")
+                # level 3 = backend: kernel, and the upstream vocabulary food_knowledge.api (a conformist
+                # relationship every domain may rely on; see the DDD plan, section 2.3)
+                allowed = node.level == 1 or (node.level == 3 and (top == "kernel" or node.module == "food_knowledge.api"))
+                assert allowed, f"{context}/domain/{file.name} imports {'.' * node.level}{node.module}"
                 continue
             else:
                 continue

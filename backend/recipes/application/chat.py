@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StringConstraints,ValidationError
 from ...integrations.llm.client import LLMClient, LLMError, SCHEMAS, TASKS
-from .rules import norm, STAPLES
+from ..domain.rules import norm, STAPLES
 from ...food_knowledge.api import group, canonical, same_food, substitute
 from ..infrastructure.mealdb_source import SOURCE
 from ...food_knowledge.api import OTHER_EGGS, mentions, plain_food, processed_of

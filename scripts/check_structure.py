@@ -103,7 +103,15 @@ def main():
               for m,o in ops.items() if (p,m) in routes}
     assert len(names)==60 and names==expected
     print("PASS 60 項 Postman 請求編號、方法及路徑對應（靜態）")
-    print("5/5 PASS；PostgreSQL、ORM、Vite 實際執行另行驗證。")
+    # Architecture contracts (.importlinter): kernel at the bottom, pure domain layers, contexts only via api.
+    import shutil,subprocess
+    linter=shutil.which("lint-imports",path=str(Path(sys.executable).parent))
+    assert linter,"import-linter 未安裝；請執行 uv sync（dev 依賴）"
+    result=subprocess.run([linter],cwd=ROOT,capture_output=True,text=True,encoding="utf-8")
+    assert result.returncode==0,"import-linter 契約失敗："+chr(10)+result.stdout[-2500:]
+    kept=[l for l in result.stdout.splitlines() if l.startswith("Contracts:")]
+    print("PASS 架構契約（import-linter）："+(kept[0] if kept else "ok"))
+    print("6/6 PASS；PostgreSQL、ORM、Vite 實際執行另行驗證。")
 
 if __name__=="__main__":
     main()

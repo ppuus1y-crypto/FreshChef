@@ -2,7 +2,7 @@
 import unittest
 from backend.food_knowledge.domain.matching import mentions
 from backend.recipes.application.chat import Wish, contains, repair, rule_wish
-from backend.recipes.application.rules import conflict
+from backend.recipes.domain.rules import conflict
 from backend.food_knowledge.domain.synonyms import same_food
 
 # (A, B)：問 A 時，只有 B 的菜不算；庫存有 B 也不能當成有 A。

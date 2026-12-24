@@ -25,7 +25,7 @@ FreshChef 是家庭冰箱與備餐系統。它記錄家裡有哪些食材、什�
 | M3 庫存與效期 | CRUD、效期估算、消耗、dashboard | `backend/inventory/interface/router.py`、`backend/inventory/domain/expiry.py` |
 | M4 今日推薦與對話 | 規則篩候選，LLM 只排序；對話解析需求 | `backend/recipes/interface/router.py`、`backend/recipes/application/rerank.py`、`backend/recipes/application/chat.py` |
 | M5 評價與偏好 | 星等、偏好特徵 | `backend/recipes/application/preferences.py`、`backend/recipes/infrastructure/rating_store.py` |
-| M6 一週菜單 | HMAC 簽章草稿、換菜、確認、庫存扣抵、報價快取 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/application/planner.py`、`backend/pricing/infrastructure/price_cache.py` |
+| M6 一週菜單 | HMAC 簽章草稿、換菜、確認、庫存扣抵、報價快取 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/domain/planner.py`、`backend/pricing/infrastructure/price_cache.py` |
 | M7 採買與比價 | 清單、從食譜/菜單加入、買完入庫、5 家賣場即時比價 | `backend/shopping/router.py`、`backend/shopping/actions.py`、`backend/pricing/infrastructure/live_markets.py` |
 | 營養、後台 | 營養查詢、主檔與報價維護、系統狀態 | `backend/nutrition/router.py`、`backend/food_knowledge/interface/admin_router.py`、`backend/pricing/interface/router.py`、`backend/ops/router.py` |
 

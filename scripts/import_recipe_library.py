@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT))
 from backend.food_knowledge.domain.food_names import names as master_names
 from backend.food_knowledge.domain.reference_lists import recipe_problems
 from backend.recipes.infrastructure.library import dish, main_ingredients, outside_master
-from backend.recipes.application.rules import LIBRARY_SOURCE
+from backend.recipes.domain.rules import LIBRARY_SOURCE
 
 DEFAULT = ROOT / "data" / "recipes" / "recipe_library_w2.json"
 FIELDS = ("source", "external_id", "source_url", "source_license", "source_text", "title", "cuisine_tag", "tags",

@@ -117,7 +117,7 @@ flowchart TB
 | 角色隔離 | `api(role, path)` 強制：admin 只能打 `/admin/*`，member 不能 | `kernel/security.py` 的 `require("user")` 與 `require("admin")`，JWT 的 `aud` 為 `freshchef-user` 或 `freshchef-admin` | 兩種角色的 token 不能互用 |
 | 日期與時區 | 只負責顯示：`toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})`、`dashboard.ts` 用 `Intl.DateTimeFormat('sv-SE')` 取台北日期 | 所有「今天」都是 `today_tw()`（`kernel/clock.py`），效期狀態由後端算（`inventory/domain/expiry.py`） | 日期欄位為 `YYYY-MM-DD`，時間戳為 UTC ISO 加 `Z` |
 | i18n | 沒有 i18n 框架，介面文字直接寫在 `.ts`，繁體中文為唯一語言；`titles` 表在 `member.ts` | 錯誤訊息也是繁體中文，錯誤碼（`code`）才是穩定介面 | 前端依 `code`/status 判斷，不解析 `message` |
-| 食物比對、同義詞、效期規則 | 幾乎不做。例外：`intake-storage.ts` 從包裝文字抽保存方式、`market_rules.ts` 算價格合計 | `food_knowledge/domain/synonyms.py`、`backend/data/storage_rules.json`（`food_knowledge/domain/storage_rules.py` 載入）、`inventory/domain/expiry.py`、`recipes/application/rules.py` | 前端把結果當資料顯示 |
+| 食物比對、同義詞、效期規則 | 幾乎不做。例外：`intake-storage.ts` 從包裝文字抽保存方式、`market_rules.ts` 算價格合計 | `food_knowledge/domain/synonyms.py`、`backend/data/storage_rules.json`（`food_knowledge/domain/storage_rules.py` 載入）、`inventory/domain/expiry.py`、`recipes/domain/rules.py` | 前端把結果當資料顯示 |
 | 錯誤追蹤 | 顯示 `x-request-id`（`errorText()` 附「請求編號」） | `kernel/observability.py` 的 `ObservabilityMiddleware` 為每個請求產生 32 位 hex ID | `X-Request-ID` header |
 
 ### 2.3 契約
@@ -250,7 +250,7 @@ sequenceDiagram
 | ResponseSafety | `backend/kernel/http_safety.py` | 寫入類 API（POST、PUT、PATCH、DELETE）先把 body 讀進記憶體並限制 8 MiB（與 nginx 一致），再重播給下游；所有回應加 `nosniff`、`X-Frame-Options`、`/api/` 與 `/media/` 加 `Cache-Control: no-store` |
 | 驗證依賴 | `backend/kernel/security.py` `require(role)` | 只解 JWT（`HS256`，`iss=freshchef-api`，`aud=freshchef-<role>`），角色不符回 403；**不碰資料庫** |
 | 授權交易 | `backend/identity/service.py` `authorized(claims)`（其他 context 經 `identity/api.py` 取用） | 開 `kernel/db.py` 的 `transaction()`，`SELECT user … FOR UPDATE` 鎖住該會員那一列，再確認 `token_hash` 對應的 session 沒被撤銷、沒過期；任何一步失敗回 401 |
-| Rules | 各 context 的 `domain/`、`application/`、`rules.py`：`inventory/domain/expiry.py`、`recipes/application/rules.py`、`meal_planning/application/planner.py`、`notifications/rules.py`… | 不碰 DB 的純函式（效期計算、候選過濾、價格計算），可離線測試 |
+| Rules | 各 context 的 `domain/`、`application/`、`rules.py`：`inventory/domain/expiry.py`、`recipes/domain/rules.py`、`meal_planning/domain/planner.py`、`notifications/rules.py`… | 不碰 DB 的純函式（效期計算、候選過濾、價格計算），可離線測試 |
 | Router | `inventory/interface/router.py`、`recipes/interface/router.py`、`shopping/router.py`… | 組合：驗證、`authorized` 區塊內讀寫、回 `ok()`；有 `application/` 的 context 把流程交給 use case |
 | Exception handlers | `backend/main.py` | `APIError` 與 `DomainError` → 對應狀態；`RequestValidationError` → 400；`HTTPException` → NOT_FOUND 等；`Exception` → 500 並保留 `X-Request-ID` |
 
@@ -465,7 +465,7 @@ flowchart TB
 3. 理由由程式產生：`rule_reason` 用真實效期、缺料、缺廚具組句，LLM 回的理由一律不用。
 4. 失敗退回規則：沒設 LLM、逾時、`LLMError`、格式錯誤都走規則分數。回應的 `ranked_by` 告訴前端這次是 AI 還是規則。
 5. 等待 LLM 前後各開一次 `authorized`：回來後用 `fresh` 候選重篩，只保留仍然合格的菜，避免等待期間庫存或忌口被改。
-6. `/recipes/chat`：先用 LLM 把話解析成 `Wish`（關鍵字、菜系、飲食限制），LLM 不可用時用 `rule_wish` 關鍵字比對。問「我現在勾了什麼」由 `recipes/application/chat_settings.py` 直接回答，不呼叫 LLM。回覆文字全由程式組成。
+6. `/recipes/chat`：先用 LLM 把話解析成 `Wish`（關鍵字、菜系、飲食限制），LLM 不可用時用 `rule_wish` 關鍵字比對。問「我現在勾了什麼」由 `recipes/domain/chat_settings.py` 直接回答，不呼叫 LLM。回覆文字全由程式組成。
 7. 外部食譜只送食材名稱或查詢詞，不送任何會員資料。TheMealDB 在有任何忌口時完全不查；網路食譜是繁體中文，與食譜庫走同一套忌口檢查，所以有忌口也能查。網路找到的食譜會經 `recipes/infrastructure/library.py: save_web_recipes` 存進 `recipe_catalog`，下次直接用。
 8. 完成料理：`POST /recipes/{id}/complete` 在同一交易內檢查食材（屬於食譜、仍有剩、未過期、無過敏衝突），經 `inventory.api.lock_batch` 鎖批次、`record_cooking_use` 更新 `stock_status` 並寫 `ingredient_usage_logs`，再寫 `cooking_history`；以 `request_id` 與內容雜湊做冪等，重送回同一結果，內容不同回 409。
 
@@ -481,7 +481,7 @@ sequenceDiagram
     participant WS as meal_planning/application/stock.py
     participant WP as pricing/infrastructure/price_cache.py
     participant PR as pricing/infrastructure/repository.py
-    participant MR as meal_planning/application/planner.py
+    participant MR as meal_planning/domain/planner.py
     participant LC as integrations/llm/client.py
     participant DB as PostgreSQL
 
@@ -680,7 +680,7 @@ flowchart TB
 | 5 | `backend/kernel/security.py` 與 `backend/identity/service.py` | JWT 加 DB session 雙重驗證與 `authorized()`，後面每一個 handler 都靠它 |
 | 6 | `backend/inventory/interface/router.py`、`application/use_cases.py`、`domain/stock_batch.py` 與 `domain/expiry.py` | 最核心的資料：庫存批次與效期，其他流程都在讀或寫它；也是分層 context 的樣板 |
 | 7 | `backend/recipes/interface/router.py` 的 `recommend`、`run`、`candidates_for` 與 `recipes/application/rerank.py` | 「程式先挑、LLM 再排、失敗退規則」的設計樣板 |
-| 8 | `backend/meal_planning/interface/draft_router.py` 與 `meal_planning/application/planner.py` | 簽章草稿、換菜、確認，以及價格與庫存怎麼影響採買 |
+| 8 | `backend/meal_planning/interface/draft_router.py` 與 `meal_planning/domain/planner.py` | 簽章草稿、換菜、確認，以及價格與庫存怎麼影響採買 |
 | 9 | `backend/shopping/router.py`、`shopping/actions.py`、`pricing/infrastructure/live_markets.py` | 清單合併規則、restock 入庫、即時比價的快取與限流；也是平鋪 context 的樣板 |
 | 10 | `backend/intake/interface/router.py`、`intake/infrastructure/m2_acl.py`、`intake/infrastructure/quota.py` | 唯一花錢的外部呼叫怎麼被授權、配額與隔離 |
 

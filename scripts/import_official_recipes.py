@@ -22,7 +22,7 @@ sys.path.insert(0, str(ROOT))
 from backend.food_knowledge.domain.allergens import allergen_tags
 from backend.food_knowledge.domain.food_names import names as master_names
 from backend.food_knowledge.domain.reference_lists import ALLERGEN_TAG_PREFIX, recipe_problems
-from backend.recipes.application.rules import AROMATIC_KEYS, CHECK_AMOUNT_TAG, OFFICIAL_SOURCE, is_staple
+from backend.recipes.domain.rules import AROMATIC_KEYS, CHECK_AMOUNT_TAG, OFFICIAL_SOURCE, is_staple
 from backend.food_knowledge.domain.synonyms import canonical, norm
 
 FOLDER = ROOT / "data" / "recipes"

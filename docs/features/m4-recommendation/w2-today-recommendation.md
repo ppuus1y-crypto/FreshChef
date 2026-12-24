@@ -5,7 +5,7 @@
 | 任務 | 做法 | 主要檔案 |
 |------|------|----------|
 | A-M4-1 食譜庫沒有時上網找 | Tavily 搜尋 → Gemini 整理成食譜（不能用時改用本機 Qwen）→ 程式檢查忌口、廚具、菜系都過才顯示；任何一步失敗就退回規則推薦 | `backend/recipes/infrastructure/web_recipes.py`、`recipe_library.py` |
-| A-M4-2 對話修正 | **改提示詞（chat-v2），不換模型**。另外由程式把關：使用者說「番茄」時，模型回「番茄醬」會被改回來；問目前勾選由程式直接回答 | `backend/recipes/application/chat.py`、`backend/food_knowledge/domain/matching.py`、`backend/recipes/application/chat_settings.py` |
+| A-M4-2 對話修正 | **改提示詞（chat-v2），不換模型**。另外由程式把關：使用者說「番茄」時，模型回「番茄醬」會被改回來；問目前勾選由程式直接回答 | `backend/recipes/application/chat.py`、`backend/food_knowledge/domain/matching.py`、`backend/recipes/domain/chat_settings.py` |
 | B-M4-1 食譜庫 ≥800 道 | 1,585 道不重複，主檔 200 樣每樣至少 10 道 | `data/recipes/recipe_library_w2.json`、`scripts/import_recipe_library.py` |
 | B-M4-2 道數 1–10 | 後端驗證、提示詞、程式三處都用同一個上限；不足時補滿 | `backend/recipes/interface/schemas.py`、`backend/recipes/interface/router.py` |
 | B-M4-3 套用偏好 | 排序和隱藏已接上 M5 資料庫評價，透過 `PreferenceReader` 介面 | `backend/recipes/application/preferences.py` |
@@ -36,7 +36,7 @@ uv run python scripts/import_official_recipes.py --apply    # 寫入；先匯入
 - **重複**：剩下的 1,069 道裡，和現有食譜同名、主要食材也相同的 58 道不匯入，保留原本那道。同名但食材不同的 29 道照樣匯入；同一次推薦裡同名的只會出現一道。
 - **份量**：同樣沒有人試做過。16 道的份量看起來偏多，推薦時會提醒先少放。202 道的資料沒寫幾人份，其中同一本書也查不到的先當 2 人份。
 - **過敏原標記**用團隊規則重算：醬油等調味料不標（固定清單 §3.2）。
-- 同時補了調味料清單（`backend/recipes/application/rules.py` 的 `STAPLES`）和切法別名（`backend/food_knowledge/domain/synonyms.py`，例：蒜末＝大蒜），不然「植物油」「蒜末」會被當成缺料。這會影響所有食譜的缺料與忌口判斷。
+- 同時補了調味料清單（`backend/recipes/domain/rules.py` 的 `STAPLES`）和切法別名（`backend/food_knowledge/domain/synonyms.py`，例：蒜末＝大蒜），不然「植物油」「蒜末」會被當成缺料。這會影響所有食譜的缺料與忌口判斷。
 - TheMealDB 的條款只限開發與個人專案；政府教材的著作權屬各出版機關。公開上線前要再確認授權。
 - 食譜庫有兩千多道，所以「食譜資料庫」頁改成一次顯示 100 道，按「顯示更多」繼續。
 
@@ -76,7 +76,7 @@ M5 已透過 StoredPreferences 讀取會員實際評價，以來源與食譜 ID 
 2. **廚具「蒸籠」已補上**：`database/seed.sql` 被結構檢查鎖定，所以由 `scripts/seed.py` 依固定清單 8 項補齊。已經建好的資料庫重跑一次 `uv run python scripts/seed.py` 就會有，重跑不會重複。
 3. **原本 94 道 Wikibooks 食譜全部保留**，匯入時不要加 `--replace`。所以資料庫會有 85 道用到主檔以外的寫法或和新食譜重複；只看新食譜庫就符合「主要食材都在 200 樣內」。
 
-4. **只缺蔥薑蒜這類提味食材的菜不再往後排**（清單在 `backend/recipes/application/rules.py` 的 `AROMATICS`），畫面照樣寫「還缺」。所以順序變成：食材齊全且有廚具 → 只缺提味食材且有廚具 → 食材（幾乎）齊全但缺廚具 → 缺主要食材。菜名就寫著的（蔥爆牛肉）不算提味。這改了 W1「食材齊全一定排最前」的規則：缺廚具的齊全菜現在會排在只缺蒜的菜後面。
+4. **只缺蔥薑蒜這類提味食材的菜不再往後排**（清單在 `backend/recipes/domain/rules.py` 的 `AROMATICS`），畫面照樣寫「還缺」。所以順序變成：食材齊全且有廚具 → 只缺提味食材且有廚具 → 食材（幾乎）齊全但缺廚具 → 缺主要食材。菜名就寫著的（蔥爆牛肉）不算提味。這改了 W1「食材齊全一定排最前」的規則：缺廚具的齊全菜現在會排在只缺蒜的菜後面。
 
 ## 還要知道的事
 

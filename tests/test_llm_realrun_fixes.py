@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler,HTTPServer
 from pathlib import Path
 from backend.integrations.llm.client import LLMError, OllamaLLMClient
 from backend.recipes.application.rerank import choose, rule_reason, validate_picks, SYSTEM, RULE_MODEL
-from backend.recipes.interface.router import finish
+from backend.recipes.application.candidates import finish
 from tests.test_llm_recommend import FakeLLM
 
 ROOT=Path(__file__).resolve().parents[1]

@@ -12,7 +12,7 @@ from typing import Annotated
 from typing import Any
 from pydantic import BaseModel,ConfigDict,Field,ValidationError
 from ...integrations.llm.client import LLMClient, LLMError, TASKS
-from .rules import is_staple, missing_ingredients, CATALOG_MODEL
+from ..domain.rules import is_staple, missing_ingredients, CATALOG_MODEL
 from ..interface.schemas import MAX_COUNT
 
 PROMPT_VERSION="rerank-v3"   # v2：不再請 LLM 寫理由；v3：道數 1–10、帶入使用者勾選的條件

@@ -11,7 +11,8 @@ from backend.kernel.clock import today_tw
 from backend.models import RecipeCatalog
 from backend.kernel.clock import FixedClock, get_clock
 from backend.integrations.llm.client import get_llm_client, LLMError
-from backend.recipes.application.preferences import Preferences, dish_key, get_preference_reader
+from backend.recipes.domain.taste import Preferences, dish_key
+from backend.recipes.application.preferences import get_preference_reader
 from backend.recipes.infrastructure.mealdb_source import get_recipe_source
 from backend.recipes.infrastructure.web_recipes import get_web_recipe_source, to_row
 from tests.test_pg_recipe_chat import CLEANUP,FakeQwen

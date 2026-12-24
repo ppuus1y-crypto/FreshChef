@@ -113,7 +113,7 @@ def test_reprice_after_ai_moves_dinner_past_expiry():
 
 
 def test_m5_rating_changes_weekly_selection_within_budget():
-    from backend.recipes.application.preferences import PreferenceProfile, catalog_key
+    from backend.recipes.domain.taste import PreferenceProfile, catalog_key
     from backend.meal_planning.application.planner import build_plan
     from decimal import Decimal
     rows = [dict(source="test", external_id=str(i), title=f"菜{i}", tools=[], servings=1,

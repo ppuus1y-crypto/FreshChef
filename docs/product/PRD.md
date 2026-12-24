@@ -242,10 +242,10 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | ID | P | 需求 | API／端點 | UI | 狀態 | 證據 |
 |---|---|---|---|---|---|---|
 | FR-M4-01 | P0 | 今日推薦；AI 未設定或失敗時改由食譜庫規則推薦，不回 503；道數 1～10，不足時補滿 | API-036 `POST /recipes/recommendations` | 8、9 | 完成 | `backend/recipes/interface/router.py`、`docs/api_extensions.md`「AI 未設定時改由食譜資料庫推薦」 |
-| FR-M4-02 | P0 | 排序：食材齊全且有廚具 → 只缺提味食材且有廚具 → 食材（幾乎）齊全但缺廚具 → 缺主要食材；缺廚具不排除，`warnings` 標示；常備調味料與蛋不算缺料；`primary_ingredient_id` 接受但忽略 | API-036、API-037 | 9、10 | 完成 | `docs/api_extensions.md`「排序」；`docs/features/m4-recommendation/w2-today-recommendation.md`「已決定」第 4 點；`backend/recipes/application/rules.py` |
+| FR-M4-02 | P0 | 排序：食材齊全且有廚具 → 只缺提味食材且有廚具 → 食材（幾乎）齊全但缺廚具 → 缺主要食材；缺廚具不排除，`warnings` 標示；常備調味料與蛋不算缺料；`primary_ingredient_id` 接受但忽略 | API-036、API-037 | 9、10 | 完成 | `docs/api_extensions.md`「排序」；`docs/features/m4-recommendation/w2-today-recommendation.md`「已決定」第 4 點；`backend/recipes/domain/rules.py` |
 | FR-M4-03 | P0 | 過敏從嚴：過敏詞展開同義詞與衍生品；芝麻過敏排除香油／麻油；花生或芝麻過敏用到一般食用油時加註；補充詞只會更嚴 | API-036、`POST /recipes/chat` | 8、9 | 完成；只做文字比對，看不出隱藏成分與交叉接觸 | `backend/food_knowledge/domain/allergens.py`、`backend/food_knowledge/domain/allergens.py`、`backend/food_knowledge/domain/synonyms.py` |
 | FR-M4-04 | P1 | LLM 重排：程式先挑候選，LLM 只能在候選內排序、不得打亂分組；推薦理由由程式產生；Pydantic 驗證，格式錯或逾時回退規則；記錄 `prompt_version` | API-036 選填欄位 `ranked_by` 等 | 9 | 完成 | `backend/recipes/application/rerank.py`、`backend/integrations/llm/client.py`、`docs/api_extensions.md`「LLM 重排」 |
-| FR-M4-05 | P1 | 對話找食譜：解析條件、先查自有食譜庫、記住最近 5 句、換話題自動放下前一主食材、可重新開始 | 擴充 `POST /recipes/chat` | 8 | 完成 | `backend/recipes/interface/router.py`、`backend/recipes/application/chat.py`、`backend/food_knowledge/domain/matching.py`、`backend/recipes/application/chat_settings.py` |
+| FR-M4-05 | P1 | 對話找食譜：解析條件、先查自有食譜庫、記住最近 5 句、換話題自動放下前一主食材、可重新開始 | 擴充 `POST /recipes/chat` | 8 | 完成 | `backend/recipes/interface/router.py`、`backend/recipes/application/chat.py`、`backend/food_knowledge/domain/matching.py`、`backend/recipes/domain/chat_settings.py` |
 | FR-M4-06 | P1 | 對話飲食限制 20 種（素食五類、清真、潔食、孕期、痛風、無麩質等）；可疊加；「不能吃／過敏」記住、「不要」只管這次；不寫 DB 與 log | `POST /recipes/chat` | 8 | 完成；清真、潔食不等於認證 | `backend/food_knowledge/domain/diets.py`、`docs/features/m4-recommendation/diets.md` |
 | FR-M4-07 | P1 | 依人數換算份量；克、毫升取 5 的倍數，顆、匙取 0.5；「適量」不換算 | API-036、API-037、API-039、`POST /recipes/chat` | 10 | 完成 | `docs/api_extensions.md`「依人數換算食譜份量」；alembic `0007` |
 | FR-M4-08 | P0 | 共用食譜庫查詢與分批載入（limit 1～1000） | 擴充 `GET /recipe-catalog` | 8/catalog | 完成；W2 食譜庫 1,585 道＋官方來源 1,011 道（需執行匯入腳本），食譜未經人工試做 | `backend/recipes/interface/router.py`、`scripts/import_recipe_library.py`、`scripts/import_official_recipes.py` |
@@ -443,7 +443,7 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 | expiry_source | 效期來源：`label`（包裝）、`estimated`（M3 估算）、`unknown` |
 | 草稿（draft） | M6 未保存的週計畫，以簽章快照回傳前端，30 分鐘有效 |
 | AMIS | 農糧署農產品批發行情，M6 缺零售價時的估價來源 |
-| 常備調味料（STAPLES） | 視為家中都有、不算缺料的調味料清單（`backend/recipes/application/rules.py`） |
+| 常備調味料（STAPLES） | 視為家中都有、不算缺料的調味料清單（`backend/recipes/domain/rules.py`） |
 | 提味食材（AROMATICS） | 蔥薑蒜類；只缺這類的菜不往後排 |
 
 ## 附錄 B 需求追溯矩陣

@@ -6,7 +6,7 @@ from collections import Counter
 from pydantic import ValidationError
 from backend.meal_planning.interface.schemas import MealPlanInput
 from backend.meal_planning.application.planner import POOL, build_plan, NoFeasiblePlan
-from backend.recipes.application.rules import conflict
+from backend.recipes.domain.rules import conflict
 from backend.pricing.api import select_quotes
 from backend.shopping.schemas import ConfirmedItems
 
