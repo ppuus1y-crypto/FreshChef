@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from ...food_knowledge import api as food
 from ...identity.api import authorized
-from ...inventory_schemas import IngredientCreate, IngredientPatch, PhotoIntakeBatch, Consume, Estimate, Status
+from ...inventory_schemas import IngredientCreate, IngredientPatch, Consume, Estimate, Status
 from ...kernel.clock import today_tw
 from ...kernel.deps import Member, Ident, QueryID, days_value, bool_query
 from ...kernel.envelope import ok, message
@@ -56,25 +56,6 @@ def create(data: IngredientCreate, claims: Member):
     with authorized(claims) as (s, u, _):
         batch = use_cases.add_batch(services(s), u.id, values, today=today_tw())
         return ok(presenters.single(s, u.id, batch))
-
-
-# Each confirmed photo page is one transaction; errors roll back the whole page.
-@router.post("/ingredients/photo-intake", status_code=201, operation_id="post_ingredients_photo_intake")
-def photo_intake(data: PhotoIntakeBatch, claims: Member):
-    with authorized(claims) as (s, u, _):
-        svc = services(s)
-        result = []
-        for item in data.items:
-            values = item.model_dump()
-            estimate_missing = values.pop("estimate_expiry")
-            values["review_pending"] = True
-            values["expiry_source"] = "label" if item.expiry_date and estimate_missing is not False else "unknown"
-            # 新確認頁的 M3 日期由伺服器重算，沿用庫存既有 estimated 標記。
-            if estimate_missing is None:
-                estimate_missing = bool(values.get("shelf_life"))
-            batch = use_cases.add_batch(svc, u.id, values, today=today_tw(), estimate_missing=estimate_missing)
-            result.append(presenters.single(s, u.id, batch))
-        return ok(result)
 
 
 # 固定字串路由必須在 /ingredients/{id} 之前註冊。

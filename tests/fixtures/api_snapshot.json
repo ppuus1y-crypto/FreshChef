@@ -189,6 +189,14 @@
    "operation_id": "post_ingredients_recognize"
   },
   {
+   "path": "/api/v1/ingredients/photo-intake",
+   "methods": [
+    "POST"
+   ],
+   "name": "photo_intake",
+   "operation_id": "post_ingredients_photo_intake"
+  },
+  {
    "path": "/api/v1/dashboard",
    "methods": [
     "GET"
@@ -211,14 +219,6 @@
    ],
    "name": "create",
    "operation_id": "post_ingredients"
-  },
-  {
-   "path": "/api/v1/ingredients/photo-intake",
-   "methods": [
-    "POST"
-   ],
-   "name": "photo_intake",
-   "operation_id": "post_ingredients_photo_intake"
   },
   {
    "path": "/api/v1/ingredients/expiring",

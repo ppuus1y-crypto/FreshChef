@@ -28,6 +28,18 @@ def category_state(session, category_id):
     return (False,False) if row is None else (True,bool(row.active))
 
 
+def find_catalog_entry(session, name):
+    """(catalog id, active category ids) of the first catalog entry named like this food (aliases resolved), or None."""
+    row=session.scalar(select(FoodCatalog).where(FoodCatalog.name==canonical(name)).order_by(FoodCatalog.id).limit(1))
+    if row is None:
+        return None
+    category_ids=tuple(session.scalars(select(FoodCatalogCategory.category_id)
+        .join(FoodCategory,FoodCategory.id==FoodCatalogCategory.category_id)
+        .where(FoodCatalogCategory.catalog_id==row.id,FoodCategory.active.is_(True))
+        .order_by(FoodCatalogCategory.category_id)))
+    return row.id,category_ids
+
+
 def category_names(session, category_ids):
     """category id -> name, active or not (stock keeps pointing at categories that were later disabled)."""
     ids=list(category_ids)

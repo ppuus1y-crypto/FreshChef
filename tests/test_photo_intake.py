@@ -6,11 +6,11 @@ from unittest.mock import patch
 import pytest
 from pydantic import ValidationError
 from backend.inventory_schemas import PhotoIntakeBatch, IngredientPatch, IngredientCreate
-from backend.inventory.application import use_cases
+from backend.inventory import api as inventory_api
 from backend.inventory.domain.expiry import estimate_expiry
 from backend.inventory.domain.factory import register
 from backend.inventory.infrastructure.food_knowledge_adapter import FoodKnowledgeAdapter
-from backend.inventory.interface import presenters, router as inventory_router
+from backend.intake.interface import router as intake_router
 
 KNOWLEDGE=FoodKnowledgeAdapter()
 
@@ -65,25 +65,25 @@ def test_atomic_batch_uses_one_member_transaction_and_preserves_unknown():
             raise
         else:
             calls.append("commit")
-    def add_batch(svc,uid,values,*,today,estimate_missing=None):
-        assert uid==42
+    def add_batch(s,uid,values,source="confirmed_intake",*,estimate_missing=None):
+        assert s is session and uid==42
         assert values["review_pending"] is True
         calls.append(values)
         return values
-    with patch.object(inventory_router,"authorized",authorized),patch.object(use_cases,"add_batch",add_batch),patch.object(presenters,"single",lambda s,u,row:row):
-        result=inventory_router.photo_intake(batch,None)
+    with patch.object(intake_router,"authorized",authorized),patch.object(inventory_api,"add_batch",add_batch),patch.object(inventory_api,"present",lambda s,u,rows,today:list(rows)):
+        result=intake_router.photo_intake(batch,None)
         assert len(result["data"])==2
     assert calls[0]=="begin" and calls[-1]=="commit"
     assert calls[1]["storage"] is None and calls[1]["expiry_date"] is None
     assert calls[2]["shelf_life"]=="5 天"
     calls.clear()
-    def fails(svc,uid,values,*,today,estimate_missing=None):
+    def fails(s,uid,values,source="confirmed_intake",*,estimate_missing=None):
         if values["name"]=="雞蛋":
             raise ValueError("second item failed")
         return values
-    with patch.object(inventory_router,"authorized",authorized),patch.object(use_cases,"add_batch",fails),patch.object(presenters,"single",lambda s,u,row:row):
+    with patch.object(intake_router,"authorized",authorized),patch.object(inventory_api,"add_batch",fails),patch.object(inventory_api,"present",lambda s,u,rows,today:list(rows)):
         with pytest.raises(ValueError):
-            inventory_router.photo_intake(batch,None)
+            intake_router.photo_intake(batch,None)
     assert calls==["begin","rollback"]
 
 
