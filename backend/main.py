@@ -23,7 +23,7 @@ from .shopping.router import router as shopping_router
 from .shopping.actions import router as shopping_actions_router
 from .pricing.interface.router import router as prices_router
 from .nutrition.router import router as nutrition_router
-from .meal_plans import router as meal_plan_router
+from .meal_planning.interface.router import router as meal_plan_router
 from .kernel.errors import APIError, DomainError
 from .kernel.paths import REPO_ROOT
 from .kernel.http_safety import ResponseSafetyMiddleware, security_headers
