@@ -11,7 +11,7 @@ import yaml
 from .identity.router import router as auth_router
 from .kernel.ratelimit import Limiter
 from .identity.avatar import router as avatar_router
-from .ingredients import router as ingredients_router
+from .inventory.interface.router import router as ingredients_router
 from .household.kitchenware import router as kitchenware_router
 from .food_knowledge.interface.admin_router import router as food_categories_router
 from .household.router import router as family_router
@@ -24,7 +24,7 @@ from .shopping_actions import router as shopping_actions_router
 from .prices import router as prices_router
 from .nutrition.router import router as nutrition_router
 from .meal_plans import router as meal_plan_router
-from .kernel.errors import APIError
+from .kernel.errors import APIError, DomainError
 from .kernel.paths import REPO_ROOT
 from .kernel.http_safety import ResponseSafetyMiddleware, security_headers
 from .kernel.observability import Monitor, ObservabilityMiddleware
@@ -72,6 +72,10 @@ def create_app(*, m2_service=None):
 
     @app.exception_handler(APIError)
     async def api_error(request,exc):
+        return failure(exc.status,exc.code,exc.message)
+
+    @app.exception_handler(DomainError)
+    async def domain_error(request,exc):
         return failure(exc.status,exc.code,exc.message)
 
     @app.exception_handler(RequestValidationError)

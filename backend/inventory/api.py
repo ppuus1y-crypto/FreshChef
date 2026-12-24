@@ -1,0 +1,37 @@
+"""Public surface of the inventory context. Other contexts call these, never the repository or ORM rows.
+
+Every function takes the caller's open database session (the request's ``authorized`` transaction).
+Batches are returned as StockBatch aggregates; they expose the same attributes the old ORM rows did.
+"""
+from ..kernel.clock import today_tw
+from .application import use_cases
+from .domain.errors import BatchNotFound  # noqa: F401  (callers may want to catch it)
+from .domain.stock_batch import StockBatch  # noqa: F401
+from .infrastructure.wiring import services
+from .interface import presenters
+
+
+def add_batch(session, owner_id, values, source="confirmed_intake", *, estimate_missing=None) -> StockBatch:
+    """Register one batch in the owner's fridge (alias merge, default dates and expiry estimation apply)."""
+    return use_cases.add_batch(services(session), owner_id, values, source, today=today_tw(),
+                               estimate_missing=estimate_missing)
+
+
+def remaining_batches(session, owner_id, *, include_expired=True, today=None) -> list[StockBatch]:
+    """Batches still in stock, soonest expiry first (no expiry last)."""
+    return services(session).repo.remaining(owner_id, include_expired=include_expired, today=today)
+
+
+def lock_batch(session, owner_id, batch_id) -> StockBatch:
+    """One of the owner's batches under a row lock; raises BatchNotFound (404) otherwise."""
+    return use_cases.lock_batch(services(session), owner_id, batch_id)
+
+
+def record_cooking_use(session, batch, new_status, cooking_id) -> None:
+    """Record that a cooked meal used this batch (status change plus a usage-log row, even if unchanged)."""
+    use_cases.record_cooking_use(services(session), batch, new_status, cooking_id)
+
+
+def present(session, owner_id, batches, today) -> list[dict]:
+    """The API representation of batches, with their category ids."""
+    return presenters.many(session, owner_id, batches, today)

@@ -5,6 +5,10 @@ from typing import Protocol
 # 台灣時間 UTC+8（沒有日光節約），與 inventory_rules.today_tw 一致。
 TW=timezone(timedelta(hours=8))
 
+def today_tw()->date:
+    """Taipei's current date (UTC+8, no daylight saving)."""
+    return datetime.now(TW).date()
+
 class Clock(Protocol):
     def today(self)->date: ...
 

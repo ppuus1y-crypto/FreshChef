@@ -815,6 +815,39 @@ sequenceDiagram
 
 驗收（每項都要綠才算試點完成）：既有 `tests/test_pg_inventory.py`、`test_quantities.py`、`test_m3_w2_storage.py` 不改就過；新增 `tests/inventory/test_stock_batch.py` 不連 DB 的聚合測試；`/openapi.json` diff 為空；`ingredient_usage_logs` 寫入行數與舊實作逐案相同（含 `log_noop`）。
 
+### 5.5 試點回顧（2026-12-25 已執行）
+
+試點在分支 `refactor/architecture-restructure` 完成：`inventory` 依規劃拆成 `domain / application / infrastructure / interface` 加 `api.py`，原 `ingredients.py` 已刪除。驗收結果：
+
+| 驗收項 | 結果 |
+|---|---|
+| 既有 `test_pg_inventory`、`test_pg_recipes`、`test_pg_m7…`（建立、consume、完成料理、採買入庫）不改邏輯就過 | 通過；119 個 PG 測試全綠 |
+| 不連資料庫的聚合測試 | `tests/test_inventory_domain.py`，16 個 |
+| 路由、路由順序、OpenAPI 雜湊 | 與快照一致（`tests/test_api_snapshot.py`） |
+| `ingredient_usage_logs` 寫入列數與舊實作相同（含 `log_noop`） | 由 `test_pg_inventory`、`test_pg_recipes` 的計數斷言覆蓋，通過 |
+| domain 純度、跨 context 只走 `api` | `tests/test_layering.py` 自動檢查 |
+
+**和規劃不同、實際這樣做**
+
+- 沒有 `application/queries.py`。清單、儀表板、即將到期是純讀取，直接由 `infrastructure/read_queries.py` 投影，router 呼叫它；多一層轉手沒有價值。
+- domain 需要的外部知識收斂成兩個 port：`FoodKnowledge`（正規化、同義詞、保存規則）與 `ReferenceCatalog`（分類、品項主檔存在性）。`food_knowledge.api` 提供資料，由 `infrastructure/food_knowledge_adapter.py` 轉接。
+- 事件沒有 event bus：`StockStatusChanged` 由聚合累積，`SqlStockBatchRepository.save` 在同一交易寫成 `ingredient_usage_logs`。需要第二個訂閱者時再加。
+- 錯誤用 `kernel.errors.DomainError`（帶 `status` 與 `code`），由 `main.py` 的全域 handler 轉成原本的錯誤信封；訊息與狀態碼與舊實作逐字相同。PATCH 與 consume 對「已用完不可恢復」的狀態碼不同（400 與 409），維持不變，由 use case 轉換。
+- `estimate_expiry` 溢位時，建立食材回 400、`/estimate-expiry` 端點仍回 500，沿用舊行為；這是既有缺陷，不在搬移步驟順手改。
+
+**成本與觀察（回頭看是否擴大到其他 context 的依據）**
+
+- 檔案：1 個 router 檔（290 行）變成 domain 6、application 1、infrastructure 6、interface 3、`api.py` 共 823 行。程式量約 2.8 倍，但每個檔案都小，規則（4.1 的不變條件）第一次可以不開資料庫就測。
+- mapper 成本低，因為 `inventory` 只有一張主表。複雜 context（`recipes`、`meal_planning`）的 mapper 不會這麼便宜，推廣前不要以這個數字估算。
+- 別的 context 取得的是 `StockBatch` 聚合而不是 ORM 列；欄位名稱相同，`recipes.py` 只改了 import 與四處呼叫。
+
+**未完成（留給後續步驟）**
+
+- `IngredientUsageLog` 仍沒有 ORM class（以原生 SQL 寫入，表不變）。
+- `inventory_schemas.py` 仍在 `backend/` 根層：`ID`、`FoodName`、`Storage` 等型別被多個 context 的 schemas 共用，需要先決定放 `kernel/schemas.py` 還是各自定義。
+- 儀表板的待採買數仍是對 `shopping_items` 的跨 context SQL（程式內有 TODO），`shopping` 抽出後改走 `shopping.api`。
+- `POST /ingredients/photo-intake` 仍在 inventory 的 router，步驟 10 移到 `intake`。
+
 ---
 
 ## 6. 現況違規依賴與解法

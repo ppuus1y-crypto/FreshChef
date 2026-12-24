@@ -8,7 +8,7 @@ from .kernel.errors import fail
 from .kernel.security import invalid
 from .identity.api import authorized
 from .kernel.deps import Member,Ident
-from .ingredients import owned,cat_map,serialize,remaining_batches,change_stock_status
+from .inventory import api as inventory
 from .inventory_rules import today_tw
 from .models import (Kitchenware,UserKitchenware,
     Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCatalog,RecipeRating)
@@ -36,7 +36,7 @@ router=APIRouter(prefix="/api/v1")
 def stock_pool(s,uid,today):
     """推薦可用的庫存批次（有剩、沒過期、有到期日），依到期日排序；勾選食材時只能從這裡選。"""
     return [{"id":r.id,"name":r.name,"expiry_date":r.expiry_date}
-            for r in remaining_batches(s,uid,include_expired=False,today=today)
+            for r in inventory.remaining_batches(s,uid,include_expired=False,today=today)
             if r.expiry_date is not None]
 
 def priority_foods(foods,data):
@@ -599,7 +599,7 @@ def complete(id:Ident,body:CompleteRecipe,claims:Member):
         today=today_tw();rows=[]
         # 全部檢查通過後才寫入，並依 ID 鎖定，任一失敗交易回滾。
         for ident in sorted(changes):
-            food=owned(s,u.id,ident,True)
+            food=inventory.lock_batch(s,u.id,ident)
             if not usable(food.name) or food.stock_status!="remaining" or food.expiry_date is None or food.expiry_date<today:
                 invalid("食材不在食譜、已用完、已過期或效期未確認")
             if conflict([food.name],restrictions,{"allergen"}): invalid("含家庭過敏食材")
@@ -608,10 +608,8 @@ def complete(id:Ident,body:CompleteRecipe,claims:Member):
         s.add(cooking);s.flush()
         for food in rows:
             new=changes[food.id]
-            change_stock_status(s,food,new,cooking_id=cooking.id,log_noop=True)
+            inventory.record_cooking_use(s,food,new,cooking.id)
         s.flush()
-        cats=cat_map(s,u.id,[r.id for r in rows])
-        for r in rows: s.refresh(r)
-        result={"cooking_id":cooking.id,"updated_ingredients":[serialize(r,cats[r.id],today) for r in rows]}
+        result={"cooking_id":cooking.id,"updated_ingredients":inventory.present(s,u.id,rows,today)}
         cooking.result_json=result
         return ok(result)

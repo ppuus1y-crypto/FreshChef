@@ -59,6 +59,12 @@ def _storage_data():
     return _STORAGE_DATA
 
 
+def food_for(name):
+    """The storage rule entry that applies to this food name, or None."""
+    foods=_storage_data()["foods"]
+    return foods.get(storage_key(name,foods))
+
+
 def storage_foods():
     """All food entries of the (validated, cached) storage rule file."""
     return _storage_data()["foods"]

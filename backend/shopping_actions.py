@@ -6,7 +6,7 @@ from . import shopping_live
 from .kernel.envelope import ok
 from .kernel.deps import Member, Ident
 from .kernel.ratelimit import rate
-from .ingredients import create_batch
+from .inventory import api as inventory
 from .models import ShoppingItem
 from .kernel.errors import fail
 from .kernel.security import invalid
@@ -67,7 +67,7 @@ def restock(data:RestockInput,claims:Member):
             row=rows[card.item_id]
             if not row.checked or row.name!=card.name:
                 invalid("採買項目已修改或尚未勾選")
-            ingredient=create_batch(s,u.id,{
+            ingredient=inventory.add_batch(s,u.id,{
                 "name":row.name,"storage":card.storage,"stock_status":"remaining",
                 "purchase_date":card.purchase_date,"expiry_date":card.expiry_date,
                 "expiry_source":card.expiry_source,
