@@ -5,7 +5,7 @@
 | 目錄 | 放什麼 | 先讀 |
 |---|---|---|
 | [product/](product/) | 產品需求、原始 V1.3.5 規格 | [PRD.md](product/PRD.md) |
-| [architecture/](architecture/) | 系統設計、架構審查、前端結構 | [system-design.md](architecture/system-design.md) |
+| [architecture/](architecture/) | 資料流、API 位置、類別圖、資料夾地圖、系統設計 | [README.md](architecture/README.md) |
 | [api/](api/) | 端點清單與契約說明 | [endpoint-catalog.md](api/endpoint-catalog.md) |
 | [database/](database/) | ERD、欄位字典、資料來源 | [erd-and-dictionary.md](database/erd-and-dictionary.md) |
 | [features/](features/) | 各功能模組（M2–M7）的設計與決策 | 依模組 |
