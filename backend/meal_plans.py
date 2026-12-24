@@ -15,8 +15,7 @@ from .rating_store import profile_for, rating_for, save_rating
 from .recipe_schemas import RecipeRatingInput
 from .recipe_rules import catalog_recipes, rank_recipes, TO_TASTE
 from .pricing.api import get_offers
-from .shopping import merge_pending,shopping_list
-from .shopping_schemas import ConfirmedItems
+from .shopping.api import merge_pending, shopping_list, ConfirmedItems
 from .weekly_preferences import blocked, weekly_profile
 from .weekly import router as weekly_router, trim_plan_history
 from .meal_plan_schemas import MealPlanInput, PreferencePreviewInput

@@ -115,16 +115,6 @@ class CookingHistory(Base):
 
 
 # Batch 05：採買及公開報價，原 schema/seed 不變。
-class ShoppingItem(Base):
-    __tablename__="shopping_items"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    name: Mapped[str]=mapped_column(String(100))
-    quantity: Mapped[Decimal]=mapped_column(Numeric(12,3))
-    unit: Mapped[str]=mapped_column(String(30))
-    checked: Mapped[bool]=mapped_column(Boolean,server_default="false")
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 
 # Batch 06：營養來源與週晚餐快照，沿用 Alembic 0001。
@@ -143,5 +133,6 @@ from .meal_planning.infrastructure.models import WeeklyMealPlan, WeeklyMealDay  
 from .pricing.infrastructure.models import PriceComparison  # noqa: F401,E402
 from .nutrition.models import FoodNutrition  # noqa: F401,E402
 from .notifications.models import Notification  # noqa: F401,E402
+from .shopping.models import ShoppingItem  # noqa: F401,E402
 # Still defined below until their contexts are extracted (a same-named recipes.py / shopping.py /
-# recipes.py / shopping.py module blocks creating the package today): recipes, shopping.
+# recipes.py module blocks creating the package today): recipes.

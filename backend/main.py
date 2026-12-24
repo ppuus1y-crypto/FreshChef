@@ -19,8 +19,8 @@ from .notifications.router import router as notifications_router
 from .recognition import router as recognition_router
 from .m2_host import build_service
 from .recipes import router as recipes_router
-from .shopping import router as shopping_router
-from .shopping_actions import router as shopping_actions_router
+from .shopping.router import router as shopping_router
+from .shopping.actions import router as shopping_actions_router
 from .pricing.interface.router import router as prices_router
 from .nutrition.router import router as nutrition_router
 from .meal_plans import router as meal_plan_router

@@ -1,14 +1,15 @@
 """API-030～033、040；每次操作鎖定本人會員，且不影響庫存。"""
 from fastapi import APIRouter
 from sqlalchemy import select
-from .kernel.envelope import ok,message
-from .kernel.errors import fail
-from .kernel.security import invalid
-from .identity.api import authorized
-from .kernel.deps import Member,Ident
-from .models import ShoppingItem,Recipe,RecipeIngredient
-from .shopping_schemas import ShoppingInput,ShoppingPatch,ShoppingFromRecipe
-from .food_knowledge.domain.synonyms import canonical
+from ..kernel.envelope import ok, message
+from ..kernel.errors import fail
+from ..kernel.security import invalid
+from ..identity.api import authorized
+from ..kernel.deps import Member, Ident
+from ..models import Recipe, RecipeIngredient  # TODO(recipes context): read through recipes.api
+from .models import ShoppingItem
+from .schemas import ShoppingInput, ShoppingPatch, ShoppingFromRecipe
+from ..food_knowledge.api import canonical
 
 router=APIRouter(prefix="/api/v1")
 
