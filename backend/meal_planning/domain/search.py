@@ -3,7 +3,7 @@ from collections import Counter
 from heapq import nsmallest
 import re
 
-from .stock import allocate
+from .allocation import allocate
 
 FAMILIES = (
     ("雞肉", r"雞胸|雞腿|雞翅|雞肉|雞柳|全雞|雞里肌"),

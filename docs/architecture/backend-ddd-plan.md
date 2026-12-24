@@ -44,7 +44,7 @@
 | 步驟 10 `intake` 在 11 `shopping` 之前 | 先做 `shopping`（`6b1b822`），再做 `intake`（`4719803`）；兩者互不依賴，順序對調沒有影響 |
 | 步驟 6 一個 commit | 拆成 6a `nutrition`、6b `household`（同時把 `masters` 拆成 `household/kitchenware.py` 與 `food_knowledge/interface/admin_router.py`） |
 | 永久保留 7 個舊路徑 shim | **全部刪除**（`16da594`）：57 個 `sys.modules` 別名、3 個相容模組、空的 `core/` 與 `api/` 一起移除；tests、scripts、e2e、deploy、alembic 都改寫到新路徑。根層由 `test_layering` 鎖成只能有 `main`、`models` |
-| import-linter 契約強制（§3.6、§9.4） | **未採用**，改用 `tests/test_layering.py` 的 AST 測試（6 個測試，約 100 行）：kernel 不 import 外層、根層限制、integrations 只依賴 kernel、`domain/` 純度、context 只經 `api.py`、以及一個故意製造違規的探針測試。不需要額外 dev 依賴與 `scripts/gen_importlinter.py` |
+| import-linter 契約強制（§3.6、§9.4） | **已採用**（後續 PR `refactor/finish-contexts`）：`.importlinter` 15 條契約（kernel 在最底層、integrations 不依賴領域、`*.domain` 不碰 web／ORM／HTTP 套件、12 個 context 只經 `api` 被使用），`uv run lint-imports`，`tests/test_layering.py` 內會呼叫它，所以 CI 的 pytest 也會執行（沒有另開獨立 CI 步驟）；AST 測試保留當第二道、獨立的檢查 |
 | core context 都做四層 | 只有 `inventory` 是完整四層 DDD；`recipes`、`meal_planning`、`pricing`、`intake` 是務實分層。`recipes` 的規則與對話依賴 pydantic 與其他 context，放不進純 `domain/`，所以放 `application/`；`domain/` 只留給真正純的程式（`inventory`、`food_knowledge`、`pricing`） |
 | 共用型別放哪裡未決（§5.5） | `StrictBody` 與共用型別放 `kernel/schemas.py`；`inventory_schemas.py` 搬進 `inventory/interface/schemas.py`（`40a85b4`） |
 | `inventory/application/queries.py` | 不做，由 `infrastructure/read_queries.py` 直接投影（見 §5.5） |
@@ -65,10 +65,11 @@
 ### 0.4 還沒做的事
 
 1. **`recipes` 與 `meal_planning` 的戰術 DDD 深化**：目前只是依層搬進資料夾，聚合、port、mapper、用例拆分都沒有做；`recipes/interface/router.py` 仍有 611 行。動手前要看試點的成本結論（§5.5：mapper 在多表 context 不會這麼便宜）。
+   後續進度：`meal_planning` 已把真正純的規則抽進 `domain/`（`measures`：單位換算與份量估計、`allocation`：庫存分配、`search`：排程搜尋與評分）；`planner` 仍留在 `application/`，因為它要用 `recipes.api` 與 `pricing.api`，要放進 domain 得先設計 port。
 2. **`inventory` 的跨 context 原生 SQL**：`inventory/infrastructure/read_queries.py` 的 `pending_shopping_count` 仍直接查 `shopping_items`（程式內有 TODO）。`shopping.api` 已存在，但 `shopping` 依賴 `inventory.api`，讓 `inventory` 反向 import 會形成 context 層級的環；要先決定改由呼叫端組裝，或抽出讀取 port。
 3. **`IngredientUsageLog` 仍沒有 ORM class**：`ingredient_usage_logs` 由 `SqlStockBatchRepository.save` 以 `text()` 寫入，所以 ORM 是 32 張表、DB 是 33 張。
-4. **`identity` 與 `household` 互相 import 對方的 `api`**：`identity` 註冊時呼叫 `household.api.create_default_settings`，`household` 又需要 `identity.api` 的授權。目前能運作，但 context 層級有環，之後可把「建立預設設定」改成由 `main` 或事件接上。
-5. **import-linter 不採用**：維持 AST 測試；規則多到難維護時再評估。
+4. ~~`identity` 與 `household` 互相 import 對方的 `api`~~ **已解決**：註冊時 identity 不再呼叫 household，改成 `identity.api.on_member_registered` 訂閱點，由組裝點 `main.py` 接上 `household.api.create_default_settings`；`tests/test_layering.py::test_contexts_do_not_depend_on_each_other_in_a_cycle` 會擋住任何新的 context 循環。
+5. ~~import-linter 不採用~~ **已採用**，見 §0.2。
 6. **行為變更類**（仍是各自獨立 PR）：`FOR UPDATE` 鎖拆分、notifications GET 寫入、normalize 單一化。
 7. **repo 層級命名**（不屬於 backend 搬移）：見 [codebase-map.md](codebase-map.md) §4。
 
@@ -79,7 +80,7 @@
 - **別名 shim 是過渡工具，不是終點**。搬移期間用 `sys.modules` 別名讓舊測試與 deploy 路徑不必同時改；別名必須是模組本身，不能是 `import *`，否則 monkeypatch 會打到兩份物件。全部搬完後一個 commit 清光（`16da594`），比長期留著便宜。
 - **規則寫成測試，才會一直成立**。`test_layering` 含一個故意製造違規、確認會被抓到的探針測試，避免掃描器壞掉卻一直綠。
 - **務實分層勝過一律四層**。`domain/` 只放真正純的程式；依賴 pydantic 或別的 context 的規則放 `application/`。判準是「看資料夾就知道改動範圍」，不是層數。
-- **跨 context 只剩 `api` 一條路之後，耦合才看得清楚**。這也讓模組圖看不見的原生 SQL 與 `identity` / `household` 的環浮出來。
+- **跨 context 只剩 `api` 一條路之後，耦合才看得清楚**。這也讓模組圖看不見的原生 SQL 與 `identity` / `household` 的環（已解開）浮出來。
 - **搬移與行為分開**。已知缺陷（例如 `estimate_expiry` 溢位時兩個端點狀態碼不同）照舊保留，另開步驟處理。
 
 ---

@@ -171,7 +171,7 @@ flowchart LR
 | 路由表、路由順序與 OpenAPI hash 不變 | `tests/test_api_snapshot.py` 比對 `tests/fixtures/api_snapshot.json`（`scripts/api_snapshot.py --write` 重建） |
 | 資料表、欄位、約束與索引不變 | `tests/test_models_equivalence.py` 比對 `tests/fixtures/models_snapshot.json`（`scripts/models_snapshot.py --write` 重建；有意改 schema 時才重建，並需要 Alembic migration） |
 
-這些規則用 `ast` 掃描 import，不需要額外工具，沒有採用 import-linter。`backend/m2` 只經 `backend/intake/infrastructure/m2_acl.py` 等 `intake` 內的檔案進入宿主；`intake` 仍直接 import 數個 m2 內部模組，facade 尚未完全收斂（見 [ADR-0004](06-adr.md)）。
+這些規則同時由兩套互相獨立的工具檢查：`tests/test_layering.py` 用 `ast` 掃描 import，`.importlinter` 的 15 條 import-linter 契約（`uv run lint-imports`，由 `test_layering.py` 呼叫，所以 CI 的 pytest 也會執行）。另有一條測試禁止 context 之間形成循環；identity 與 household 的舊循環已改成 `identity.api.on_member_registered` 訂閱點，由 `main.py` 接線。`backend/m2` 只經 `backend/intake/infrastructure/m2_acl.py` 等 `intake` 內的檔案進入宿主；`intake` 仍直接 import 數個 m2 內部模組，facade 尚未完全收斂（見 [ADR-0004](06-adr.md)）。
 
 ### 4.4 現況中值得保留的設計
 
@@ -193,7 +193,6 @@ flowchart LR
 |---|---|
 | 只有 `inventory` 是完整 DDD；`identity`、`household`、`shopping`、`nutrition`、`notifications`、`ops` 仍是平鋪單檔，router 內混有 SQL 與規則 | `backend/shopping/router.py`、`backend/notifications/router.py` |
 | GET 有寫入副作用：`GET /notifications` 每次執行 `INSERT ... ON CONFLICT DO NOTHING` | `backend/notifications/router.py` |
-| `identity` 與 `household` 互相經 `api` 呼叫（授權、稽核與家庭設定），context 層級有一個環 | `backend/identity/router.py`、`backend/household/router.py` |
 | `main.py` 同時負責組裝、例外處理與 OpenAPI 合併；CORS 加在 factory 之外，`create_app()` 回傳的 app 沒有 CORS | `backend/main.py` |
 | m2 vendored 子專案被宿主直接 import 數個內部模組 | `backend/intake/infrastructure/m2_acl.py`、`backend/intake/interface/router.py`、`backend/intake/infrastructure/category_projection.py` |
 | LLM 有 4 條通道各自實作 HTTP opener 與 JSON 驗證：`llm/client`、`llm/openai_compat`、`web_recipes`、`m2/gemini_e_core` | `backend/integrations/llm/client.py`、`backend/integrations/llm/openai_compat.py`、`backend/recipes/infrastructure/web_recipes.py`、`backend/m2/gemini_e_core.py` |

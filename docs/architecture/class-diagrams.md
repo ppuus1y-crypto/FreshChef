@@ -1668,13 +1668,12 @@ flowchart LR
 
 | 項目 | 位置 | 說明 |
 |---|---|---|
-| `identity <-> household` | `identity/router.py` 匯入 `household.api`；`household/*` 匯入 `identity.api` | context 層級的環，因為兩邊都只匯入對方的 `api` 所以沒被規則擋下 |
 | `recipes.application.rules` -> `.preferences` | `recipes/application/rules.py:303`（函式內） | 延遲 import |
 | `recipes.application.preferences` -> `infrastructure.rating_store` | `recipes/application/preferences.py:134`（函式內） | 延遲 import |
 | `inventory` 直接查 `shopping_items` | `inventory/infrastructure/read_queries.py` 的 `pending_shopping_count` | 原生 SQL，不經 `shopping.api`（有 TODO）；`shopping` 又依賴 `inventory.api`，要先決定誰組裝 |
 | `main.py` 的函式內 import | `main.py` 的 `lifespan`（`M6_WARM_CACHE` 時）匯入 `pricing.infrastructure.price_cache.live_prices` | 根層檔案直接碰 infrastructure |
 
-已消失的循環：`diets <-> recipe_chat`、`recipe_rules <-> recipe_chat`（`food_names` 抽到 `food_knowledge` 後解開）、所有 router 互相 import（改走各 context 的 `api`）。
+已消失的循環：`diets <-> recipe_chat`、`recipe_rules <-> recipe_chat`（`food_names` 抽到 `food_knowledge` 後解開）、所有 router 互相 import（改走各 context 的 `api`）。；`identity <-> household`（註冊改成 `identity.api.on_member_registered` 訂閱點，由 `main.py` 接線）。
 
 ---
 

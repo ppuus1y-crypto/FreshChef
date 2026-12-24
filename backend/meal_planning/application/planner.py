@@ -4,9 +4,9 @@ from decimal import Decimal, ROUND_CEILING
 from itertools import combinations, combinations_with_replacement
 from ...recipes.api import PreferenceProfile, catalog_key, legacy_key, features
 from ...food_knowledge.api import ALLERGEN_CATEGORIES
-from .search import components, overlap, repetition, protein_variety, weekly_paths
+from ..domain.search import components, overlap, repetition, protein_variety, weekly_paths
 from .preferences import blocked
-from .stock import allocate, applied
+from ..domain.allocation import allocate, applied
 from .catalog import catalog_options
 from ...recipes.api import conflict
 from ...pricing.api import select_quotes

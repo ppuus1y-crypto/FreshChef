@@ -172,8 +172,9 @@ backend/
 │  ├─ infrastructure/     mealdb_source web_recipes library rating_store models
 │  ├─ interface/          router(611) schemas
 │  └─ api.py 39           missing_ingredients、catalog_entries、rating_rows ...
-├─ meal_planning/                  Core，務實分層（沒有 domain/、沒有 api.py）
-│  ├─ application/        planner(319) catalog search stock preferences
+├─ meal_planning/                  Core，務實分層（有 domain/，沒有 api.py）
+│  ├─ domain/             measures(單位換算、份量) allocation(庫存分配) search(排程搜尋與評分)
+│  ├─ application/        planner(319) catalog stock preferences
 │  ├─ infrastructure/models.py   WeeklyMealPlan、WeeklyMealDay
 │  └─ interface/          router(確認方案) draft_router(草稿 / 簽章快照) schemas
 ├─ shopping/                       Supporting，平鋪
@@ -203,7 +204,7 @@ backend/
 | 底層 | `kernel` 不 import 任何東西；`integrations` 只 import `kernel` 與自己 |
 | 根層 | 只允許 `__init__.py`、`main.py`、`models.py` |
 
-以上由 `tests/test_layering.py` 的 AST 測試自動檢查（沒有採用 import-linter）。
+以上由 `tests/test_layering.py` 的 AST 測試與 `.importlinter` 的 15 條 import-linter 契約（`uv run lint-imports`，並由 `test_layering.py` 呼叫，所以 CI 的 pytest 也會跑）自動檢查，兩套工具互相獨立。
 
 ### 2.3 context 形狀與規模
 
