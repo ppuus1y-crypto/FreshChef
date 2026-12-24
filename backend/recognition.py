@@ -10,7 +10,8 @@ from .security import authorized,fail,invalid
 from .models import OCRRecord
 from .recognition_categories import project_recognition
 from .recognition_rules import MAX_FILE
-from .m2.team_recognition import process_food
+from .m2.team_recognition import TeamRecognitionResult, process_food
+from .recognition_quota import reserve
 
 router=APIRouter(prefix="/api/v1")
 try:
@@ -25,10 +26,23 @@ def save_food_evidence(claims, evidence):
         session.add(OCRRecord(user_id=user.id, result_json=evidence, status="success"))
 
 
+QUOTA_EXCEEDED = TeamRecognitionResult(429, {"success": False, "error": {
+    "code": "M2_QUOTA_EXCEEDED", "message": "今日照片辨識次數已達上限，請明天再試"}})
+
+
+def within_quota(claims):
+    # Commit the reservation before the external call; never hold the lock during Gemini I/O.
+    with authorized(claims) as (session, user, _):
+        return reserve(session, user.id, datetime.now(TAIPEI).date())
+
+
 def process(claims, raw, mode, service, consent, purchase_date):
     with authorized(claims): pass
 
     def recognize_image(_, image):
+        # Only a configured provider with consent actually calls Gemini, so only that path is billed.
+        if consent and getattr(service, "billable", False) and not within_quota(claims):
+            return QUOTA_EXCEEDED
         result = service(image, consent, mode)
         if result.status_code == 200:
             items, suggestions = project_recognition(result.evidence)

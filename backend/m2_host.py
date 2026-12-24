@@ -98,4 +98,6 @@ def build_service(*, api_key=None, model=None, transport=post_gemini_json):
         http, code, message = _FAILURES[status]
         return TeamRecognitionResult(http, {"success": False, "error": {"code": code, "message": message}})
 
+    # The host applies the daily cost quota only when a call would reach Gemini.
+    recognize.billable = bool(key and model)
     return recognize

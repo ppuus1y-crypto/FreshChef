@@ -321,3 +321,11 @@ class WeeklyMealDay(Base):
     plan_id: Mapped[int] = mapped_column(ForeignKey("weekly_meal_plans.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     meal: Mapped[dict] = mapped_column(JSONB)
+
+
+# M2 cost guard: one row per member per Taipei day, incremented before each Gemini call.
+class GeminiUsage(Base):
+    __tablename__ = "gemini_usage"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
+    calls: Mapped[int] = mapped_column(Integer)

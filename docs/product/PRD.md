@@ -219,7 +219,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | FR-M2-05 | P1 | 入庫後標「未修改」（`review_pending`），並保存包裝保存期限文字 `shelf_life` | API-011～014 選填欄位 | 4、6 | 完成 | alembic `0010`；`backend/main.py:128-136` |
 | FR-M2-06 | P0 | 辨識結果不自動入庫；取消或失敗保留未存候選 | API-021 | 5/recognize | 完成 | `docs/features/m2-photo-intake/overview.md`「辨識完成時庫存維持原樣」 |
 | FR-M2-07 | P1 | 供應商錯誤映射：未設定 503、額度 429 `M2_QUOTA_EXCEEDED`、逾時 504、憑證 503；不自動重送 | API-021 | 5/recognize | 完成 | `backend/m2_host.py:17-23` |
-| FR-M2-08 | P0（假設） | 每會員與全站每日外部辨識次數上限、路由限流 | API-021 | — | 未做：`infer()` 未帶任何用量帳本，Limiter 只用於 auth | `backend/m2_host.py:89-92`、`backend/auth.py:52` |
+| FR-M2-08 | P0 | 每會員與全站每日外部辨識次數上限 | API-021 | — | 完成：呼叫 Gemini 前扣次數，每會員每日 20、全站 500（`M2_DAILY_USER_LIMIT`／`M2_DAILY_GLOBAL_LIMIT`），超過回 429 `M2_QUOTA_EXCEEDED` | `backend/recognition_quota.py`、`backend/recognition.py`、`tests/test_recognition_quota.py`、`tests/test_pg_recognition_quota.py` |
 | FR-M2-09 | P2 | 食材插圖：304 張 256×256 透明 WebP、724 個顯示名稱對照，缺圖依分類替代 | （前端） | 4、5 | 完成 | `frontend/src/ingredient-art.ts`、`frontend/src/ingredient-art-map.ts` |
 | FR-M2-10 | P2 | 辨識原圖、失敗與人工修正的歷史表 | — | — | 未做，列 V1.3.6（K12） | `docs/operations/known-issues.md` K12 |
 
@@ -332,7 +332,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | NFR-AVL-01 | 可用性 | 任何外部服務（Gemini、Ollama、Tavily、TheMealDB、賣場、AMIS、SMTP）不可用時，核心流程（登入、庫存、規則推薦、採買）仍可用 | 完成；各 provider 預設關閉並有回退（`docs/features/m4-recommendation/ai-recipes-chat.md`「沒有安裝 AI 也能完整使用」） |
 | NFR-AVL-02 | 可用性 | 容器化部署：read_only、non-root、健康檢查、資料卷持久化；備份與還原可驗證 | 完成程式與 CI job；真實環境驗收待 G04、G07 |
 | NFR-AVL-03 | 可用性 | 正式環境可用率目標 TBD | 無基準；本專案目前不含公開上線（G12 另計畫） |
-| NFR-COST-01 | 成本 | 付費外部 API（Gemini 視覺、Gemini 文字、Tavily）有每會員與全站每日上限，超過回 429 | 未做：FR-M2-08。建議值每會員每日 20 次、全站 500 次（`docs/architecture/review-2026-12-24.md` §8 Q4，假設）。**上限補完前正式環境不應設定 `GEMINI_API_KEY`** |
+| NFR-COST-01 | 成本 | 付費外部 API（Gemini 視覺、Gemini 文字、Tavily）有每會員與全站每日上限，超過回 429 | 部分：Gemini 視覺已有每日上限（FR-M2-08，每會員 20、全站 500）；Gemini 文字與 Tavily 仍未設上限 |
 | NFR-COST-02 | 成本 | 每月外部 API 成本上限 TBD；成本可觀測（每次呼叫記錄 provider 與模型） | 部分：呼叫有記錄模型（commit `b8d924a`），無計費彙總 |
 | NFR-COMP-01 | 相容性 | **不破壞 API V1.3.5 契約**：60 項的 path、method、operationId、必填欄位、錯誤格式 `{"success":false,"error":{code,message}}`、驗證錯誤回 400 不變；新增只能是擴充端點或選填欄位，且須登記於 `docs/api_extensions.md` | 完成；`docs/FreshChef_API_V1.3.5.yaml` SHA256 由 `scripts/check_structure.py` 鎖定，CI 比對 60/60 operationId 與擴充登記；`backend/main.py:66-68` |
 | NFR-COMP-02 | 相容性 | 環境變數名稱只新增別名、不改名；DB 欄位值（`RecipeCatalog.source`、`prompt_version`）不改 | 現行約束（`docs/architecture/review-2026-12-24.md` §5.4 C13） |
@@ -462,7 +462,7 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 | FR-M2-01、03、07 | API-021 | `tests/test_w2_intake_workflow.py`、`tests/test_w2_category_lexicon.py`、`backend/m2/tests/test_delivery.py`、`tests/w2_m2_smoke.py` |
 | FR-M2-02 | API-021 | `tests/test_w2_intake_workflow.py`、`backend/m2/tests/test_delivery.py` |
 | FR-M2-04、05、06 | `POST /ingredients/photo-intake` | `tests/test_photo_intake.py`、`tests/test_pg_photo_intake.py`、`tests/test_api.py` |
-| FR-M2-08 | — | 未做 |
+| FR-M2-08 | API-021 | `tests/test_recognition_quota.py`、`tests/test_pg_recognition_quota.py` |
 | FR-M2-09 | （前端） | `scripts/check_frontend.py` |
 | FR-M3-01～06 | API-010～019 | `tests/test_pg_inventory.py`、`tests/test_inventory_schemas.py`、`tests/test_api.py` |
 | FR-M3-07、08 | API-020、API-012 | `tests/test_m3_w2_storage.py`、`tests/test_pg_inventory.py` |
