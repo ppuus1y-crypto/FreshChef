@@ -18,10 +18,10 @@ from urllib.parse import quote,urlsplit
 from urllib.request import Request,build_opener,ProxyHandler
 from .integrations.http import NoRedirect,strict_json
 from .integrations.llm.client import LLMClient,LLMError,get_ollama_client,is_cooling,cool,TASKS
-from .master_lists import KITCHENWARE,CUISINES
-from .allergen_tags import allergen_tags
-from .synonyms import norm,same_food
-from . import ingredient_master
+from .food_knowledge.domain.reference_lists import KITCHENWARE,CUISINES
+from .food_knowledge.domain.allergens import allergen_tags
+from .food_knowledge.domain.synonyms import norm,same_food
+from .food_knowledge.domain import food_names as ingredient_master
 
 log=logging.getLogger(__name__)
 

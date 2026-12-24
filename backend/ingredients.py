@@ -10,7 +10,7 @@ from .models import Ingredient, IngredientCategory, FoodCategory, FoodCatalog, F
 from .recognition_categories import OFFICIAL_CATEGORIES
 from .inventory_rules import estimate_expiry as suggest_expiry, expiry_status, normalize_food_name, storage_rule, today_tw
 from .inventory_schemas import IngredientCreate, IngredientPatch, PhotoIntakeBatch, Consume, Estimate, Status
-from .synonyms import canonical
+from .food_knowledge.domain.synonyms import canonical
 
 router=APIRouter(prefix="/api/v1")
 STATUSES=("expired","expiring","fresh","unknown","depleted")

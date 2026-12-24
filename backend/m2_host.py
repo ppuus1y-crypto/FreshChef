@@ -6,7 +6,7 @@ from urllib.error import HTTPError
 
 from .kernel.db import transaction
 from .models import FoodCatalog, FoodCatalogCategory, FoodCategory
-from .synonyms import canonical
+from .food_knowledge.domain.synonyms import canonical
 from sqlalchemy import select
 from .m2.camera_image import prepare_mobile_image
 from .m2.gemini_e_core import UNIFIED_INTAKE_PROMPT, gemini_endpoint, infer, post_gemini_json

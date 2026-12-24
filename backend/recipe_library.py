@@ -7,11 +7,11 @@ import hashlib,logging
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from .kernel.db import transaction
-from .ingredient_master import names as master_names
-from .master_lists import recipe_problems
+from .food_knowledge.domain.food_names import names as master_names
+from .food_knowledge.domain.reference_lists import recipe_problems
 from .models import RecipeCatalog
 from .recipe_rules import is_staple
-from .synonyms import norm,group,canonical
+from .food_knowledge.domain.synonyms import norm,group,canonical
 from .web_recipes import SOURCE as WEB_SOURCE
 
 log=logging.getLogger(__name__)

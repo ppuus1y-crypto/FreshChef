@@ -6,11 +6,11 @@ from fractions import Fraction
 from datetime import timedelta
 from pydantic import ValidationError
 from .recipe_schemas import Candidate,CompleteRecipe
-from .synonyms import norm,same_food,group,canonical,substitute,substitute_names
-from .food_match import mentions
-from . import allergen_supplement,diets
-from .health_rules import is_low_oil_low_salt
-from .master_lists import ALLERGEN_CATEGORIES
+from .food_knowledge.domain.synonyms import norm,same_food,group,canonical,substitute,substitute_names
+from .food_knowledge.domain.matching import mentions
+from .food_knowledge.domain import allergens as allergen_supplement,diets
+from .food_knowledge.domain.health import is_low_oil_low_salt
+from .food_knowledge.domain.reference_lists import ALLERGEN_CATEGORIES
 DIFFICULTIES=('easy','medium','hard')
 PROMPT_VERSION='recipe-v2'
 WARNING='食材存在不代表份量足夠或可安全食用；過敏原比對有限，請人工核對成分、調味料與交叉接觸。'
@@ -100,7 +100,7 @@ SIBLING_NAMES=("鐵蛋","蝦皮","聖女番茄")
 
 @lru_cache(maxsize=1)
 def known_foods():
-    from .recipe_chat import food_names   # recipe_chat 引用本模組：在這裡才載入
+    from .food_knowledge.domain.food_names import food_names
     return frozenset(norm(n) for n in (*food_names(),*SIBLING_NAMES))
 
 def _aliases(n):

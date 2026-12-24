@@ -5,7 +5,7 @@ from uuid import UUID
 from pydantic import Field,StringConstraints,field_validator,model_validator
 from .kernel.schemas import StrictBody
 from .inventory_schemas import ID,FoodName,Stock
-from . import diets as diets_rules
+from .food_knowledge.domain import diets as diets_rules
 
 Difficulty=Literal["easy","medium","hard"]
 IDs=Annotated[list[ID],Field(max_length=1000)]

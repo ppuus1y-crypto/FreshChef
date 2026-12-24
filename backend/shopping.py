@@ -6,7 +6,7 @@ from .security import authorized,invalid,fail
 from .kernel.deps import Member,Ident
 from .models import ShoppingItem,Recipe,RecipeIngredient
 from .shopping_schemas import ShoppingInput,ShoppingPatch,ShoppingFromRecipe
-from .synonyms import canonical
+from .food_knowledge.domain.synonyms import canonical
 
 router=APIRouter(prefix="/api/v1")
 

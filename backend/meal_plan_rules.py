@@ -3,7 +3,7 @@ from collections import Counter,defaultdict
 from decimal import Decimal, ROUND_CEILING
 from itertools import combinations, combinations_with_replacement
 from .preferences import PreferenceProfile, catalog_key, legacy_key, features
-from .master_lists import ALLERGEN_CATEGORIES
+from .food_knowledge.domain.reference_lists import ALLERGEN_CATEGORIES
 from .weekly_search import components, overlap, repetition, protein_variety, weekly_paths
 from .weekly_preferences import blocked
 from .weekly_stock import allocate, applied

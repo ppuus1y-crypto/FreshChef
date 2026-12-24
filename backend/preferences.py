@@ -2,7 +2,7 @@
 from dataclasses import dataclass,field
 from typing import Protocol
 from sqlalchemy.orm import Session
-from .synonyms import norm
+from .food_knowledge.domain.synonyms import norm
 
 HIDDEN_MAX=2   # 1–2 星不出現
 LIKED_MIN=4    # 4–5 星排前面
@@ -51,7 +51,7 @@ class NoPreferences:
 import hashlib
 import json
 from collections import defaultdict
-from .synonyms import canonical
+from .food_knowledge.domain.synonyms import canonical
 from .recipe_rules import is_staple
 
 

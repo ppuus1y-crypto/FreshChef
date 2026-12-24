@@ -23,8 +23,8 @@ from .preferences import PreferenceReader,get_preference_reader,dish_key
 from .chat_settings import asks_settings,settings,describe
 from .recipe_chat import CHAT_PROMPT_VERSION,parse,rule_wish,chooser,understood,matched,prefer,hit,is_food,repair,Wish,DISH_FORMS,stock_only,without_stock_words,amounts,without_amounts,asked_stock,FILLER
 from .recipe_translate import translate,FAILED_NOTE
-from .synonyms import canonical,same_food,substitute
-from . import diets
+from .food_knowledge.domain.synonyms import canonical,same_food,substitute
+from .food_knowledge.domain import diets
 from .preferences import catalog_key, annotate, features
 from .rating_store import profile_for, rating_for, save_rating, key_for
 

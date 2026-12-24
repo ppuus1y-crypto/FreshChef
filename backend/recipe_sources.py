@@ -13,8 +13,8 @@ from typing import Protocol
 from urllib.parse import quote
 from urllib.request import Request,build_opener,ProxyHandler
 from .integrations.http import NoRedirect
-from .master_lists import KITCHENWARE
-from .synonyms import canonical,norm
+from .food_knowledge.domain.reference_lists import KITCHENWARE
+from .food_knowledge.domain.synonyms import canonical,norm
 
 log=logging.getLogger(__name__)
 

@@ -3,7 +3,7 @@ from decimal import Decimal, ROUND_UP
 from sqlalchemy import select
 from .models import RecipeCatalog
 from .recipe_rules import conflict, CHECK_AMOUNT_TAG
-from .master_lists import ALLERGEN_CATEGORIES
+from .food_knowledge.domain.reference_lists import ALLERGEN_CATEGORIES
 
 # (unit, package quantity, demo TWD). Never inserted into price_comparisons.
 PACKS = {

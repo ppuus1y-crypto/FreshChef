@@ -4,10 +4,10 @@ import json
 import re
 from pathlib import Path
 
+from .food_knowledge.domain.reference_lists import OFFICIAL_CATEGORIES  # noqa: F401  (re-exported)
 from .m2.ingredient_classification import classify_ingredient, ingredient_name_key
 from .m2.intake_projection import public_candidates, public_item
 
-OFFICIAL_CATEGORIES = ("蛋", "豆", "海鮮", "肉", "蔬菜")
 _MAIN = {
     "蛋": "蛋", "豆製品": "豆", "海鮮": "海鮮", "肉類": "肉", "蔬菜": "蔬菜", "菇菌類": "蔬菜",
     "蛋類": "蛋", "魚": "海鮮", "肉": "肉", "豆": "豆",

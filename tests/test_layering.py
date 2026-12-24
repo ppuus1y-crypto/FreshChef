@@ -57,3 +57,26 @@ def test_integrations_depend_only_on_kernel_and_themselves():
                 top = (node.module or "").split(".")[0]
                 assert node.level == package_depth + 1 and top in {"kernel", "integrations"}, (
                     f"{file.relative_to(BACKEND).as_posix()} imports {'.' * node.level}{node.module}")
+
+
+FORBIDDEN_IN_DOMAIN = {"fastapi", "sqlalchemy", "pydantic", "starlette", "httpx", "psycopg"}
+
+
+def test_domain_layers_are_pure():
+    """A context's domain/ may use the standard library, kernel and its own domain only."""
+    for file in BACKEND.glob("*/domain/*.py"):
+        context = file.relative_to(BACKEND).parts[0]
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Import):
+                names = [a.name.split(".")[0] for a in node.names]
+            elif isinstance(node, ast.ImportFrom) and not node.level:
+                names = [(node.module or "").split(".")[0]]
+            elif isinstance(node, ast.ImportFrom):
+                # level 1 = this domain package; level 3 = backend; anything else crosses a layer
+                top = (node.module or "").split(".")[0]
+                assert node.level == 1 or (node.level == 3 and top == "kernel"), (
+                    f"{context}/domain/{file.name} imports {'.' * node.level}{node.module}")
+                continue
+            else:
+                continue
+            assert not FORBIDDEN_IN_DOMAIN & set(names), f"{context}/domain/{file.name} imports {names}"

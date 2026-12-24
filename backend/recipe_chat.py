@@ -10,12 +10,13 @@ from typing import Annotated,Literal
 from pydantic import BaseModel,ConfigDict,Field,StringConstraints,ValidationError
 from .integrations.llm.client import LLMClient,LLMError,SCHEMAS,TASKS
 from .recipe_rules import norm,STAPLES
-from .synonyms import group,canonical,SYNONYMS,same_food,substitute
+from .food_knowledge.domain.synonyms import group,canonical,SYNONYMS,same_food,substitute
 from .recipe_sources import SOURCE
-from .food_match import OTHER_EGGS,WHOLE_NAMES,mentions,plain_food,processed_of
-from .allergen_supplement import SPECIES_EXTRA
-from . import ingredient_master
-from .diets import KEYS as DIET_KEYS
+from .food_knowledge.domain.matching import OTHER_EGGS,WHOLE_NAMES,mentions,plain_food,processed_of
+from .food_knowledge.domain.allergens import SPECIES_EXTRA
+from .food_knowledge.domain import food_names as ingredient_master
+from .food_knowledge.domain.food_names import food_names,FOOD_CLASSES
+from .food_knowledge.domain.diets import KEYS as DIET_KEYS
 
 CHAT_PROMPT_VERSION="chat-v3"   # v3：多了 diets（飲食限制），只幫忙聽懂，能不能吃由 diets.py 判斷；v2：食材不可寫成加工品（番茄≠番茄醬）；帶入目前勾選的設定；intent 分辨「問設定」
 log=logging.getLogger(__name__)
@@ -160,12 +161,6 @@ def said_food(word:str,said:str)->bool:
     """使用者有沒有說到這個食材：同義詞也算；「雞湯」寫成雞肉、「番茄炒蛋」寫成雞蛋也算。"""
     return any(k in norm(said) for k in group(word)) or any(c in word and c in said for c in SHORT_FOODS)
 
-@lru_cache(maxsize=1)
-def food_names():
-    """認得的食材名稱（食材主檔 200 樣＋同義詞），長的在前，兩個字以上。"""
-    names={*ingredient_master.names(),*WHOLE_NAMES,*SYNONYMS,*(a for v in SYNONYMS.values() for a in v),*FOOD_CLASSES,"雞肉","豬肉","牛肉","羊肉"}
-    return sorted((n for n in names if len(n)>=2),key=lambda n:(-len(n),n))
-
 # 「有沒有湯」「要不要喝湯」是在問，不是不要；「不要蝦、蟹跟花枝」三樣都不要；「不要辣的湯」只有辣是不要的。
 _UNWANTED=r"(?:(?!的|想|但|可以|料理|食譜)[^，,。；;、\s和跟與或及]){1,6}"
 NEGATIVE=re.compile(r"(?:(?<!要)不要|(?<![能可以敢要])不(?:能|可以?|敢|太敢)(?:再)?(?:吃|喝|碰|有|加|放)+|不能太?(?=[辣鹹油甜])|不想?[吃喝]|不碰|不(?:喜歡|愛)[吃喝]?|討厭|不想要|別[放給煮做]|除了|不是|不加|不含|(?<![有能])沒有|不太?(?=辣))(?:放|加|有|太)?("
@@ -212,12 +207,6 @@ def rule_wish(message:str):
     limit=int(minutes.group(1)) if minutes else None
     if not found and not (limit or avoid): return None
     return Wish(keywords_zh=found[:5],styles=styles[:3],avoid=avoid,max_minutes=limit if limit and limit<=600 else None)
-
-# 使用者會用一個大類的說法：展開成食材主檔裡的名稱。
-_LEAFY=22   # 主檔「蔬菜」的前 22 樣是葉菜
-FOOD_CLASSES={"海鮮":ingredient_master.categories()["海鮮"],"蔬菜":ingredient_master.categories()["蔬菜"],
-              "青菜":ingredient_master.categories()["蔬菜"][:_LEAFY],"菇類":("香菇","乾香菇","鴻喜菇","金針菇","杏鮑菇","秀珍菇","蘑菇","草菇","鮑魚菇"),
-              "豆製品":ingredient_master.categories()["豆"],"肉":ingredient_master.categories()["肉類"]}
 
 @lru_cache(maxsize=512)
 def food_keys(word):
