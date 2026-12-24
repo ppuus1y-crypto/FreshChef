@@ -102,7 +102,7 @@ uv run --locked python scripts/check_frontend.py
 $env:FRESHCHEF_PG_TEST = "0"
 uv run --locked pytest -q -rs
 ```
-已有 PostgreSQL 容器仍不使用開發 DB 跑 PG 測試。隔離 5434 按 docs/MIGRATION_PLAN.md 或交接 08（命令改 uv run --locked）；最後可用 uv run --locked pytest -q -rs --junitxml=test-results/pytest.xml 及 python scripts/check_junit.py test-results/pytest.xml --require-pg 10。此命令會故意拒絕任何 skip；測試 DB 需自己專用，不平行、不刪舊資料庫。不要提交 test-results。
+已有 PostgreSQL 容器仍不使用開發 DB 跑 PG 測試。隔離 5434 按 docs/archive/migration-history/MIGRATION_PLAN.md 或交接 08（命令改 uv run --locked）；最後可用 uv run --locked pytest -q -rs --junitxml=test-results/pytest.xml 及 python scripts/check_junit.py test-results/pytest.xml --require-pg 10。此命令會故意拒絕任何 skip；測試 DB 需自己專用，不平行、不刪舊資料庫。不要提交 test-results。
 
 ## 6. Batch 10 驗收紀錄
 |檢查|結果|
@@ -120,7 +120,7 @@ uv run --locked pytest -q -rs
 
 警告：目前 FastAPI TestClient 的 Starlette 對 httpx 有 deprecation warning；本次測試通過，下一次依賴更新時另測，不為消除 warning 擅自更改應用契約。npm 安裝產生 esbuild postinstall policy 提示，但正式建置成功；未修改全域脚本配置。成功結果不是正式 PostgreSQL API 實機全部通過。原 YAML 的 062/063 Admin 標註差異、UI-022、OCR DB 擴充仍保留原決定。
 
-原始測試輸出在 docs/batch10_evidence/。前批 docs/team_handover/evidence 的 SHA256SUMS 是舊版本快照，不可用來判定本版 README、CI、安裝設定是否正確；本批另附實際檔案 manifest。
+原始測試輸出在 docs/archive/evidence/batch10/。前批 docs/archive/handover-2026-12-12/evidence 的 SHA256SUMS 是舊版本快照，不可用來判定本版 README、CI、安裝設定是否正確；本批另附實際檔案 manifest。
 
 ## 7. 官方行為參考（2026-12-12 查核）
 - uv GitHub Actions：https://docs.astral.sh/uv/guides/integration/github/

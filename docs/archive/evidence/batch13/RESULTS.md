@@ -22,4 +22,4 @@ SHA-256：1f7f1b6ab59a0ac3f599b2107851705dabe9b88845a3bb2047da38fea0a7c065
 - 真實外部 SMTP、LLM、價格資料、正式資安掃描、遠端部署、備份加密及實際災難復原切換尚待驗。
 - 原使用者資料與 volume 沒有被操作，未推送 GitHub。
 
-參閱 docs/BATCH13_SECURITY_BACKUP.md。舊批次證據和十二份交接文件保留原始內容，視為歷史基線，最新狀態以本批紀錄為準。
+參閱 docs/operations/security-backup.md。舊批次證據和十二份交接文件保留原始內容，視為歷史基線，最新狀態以本批紀錄為準。

@@ -10,7 +10,7 @@
 
 **沒有安裝 AI 也能完整使用**：沒設定 AI 時，所有功能會自動改用規則排序。
 
-原本的 60 支 API 規格（`docs/FreshChef_API_V1.3.5.yaml`）沒有修改。新增的內容都可以跟舊版相容，詳見 [API 擴充說明](api_extensions.md)。
+原本的 60 支 API 規格（`docs/FreshChef_API_V1.3.5.yaml`）沒有修改。新增的內容都可以跟舊版相容，詳見 [API 擴充說明](../../api_extensions.md)。
 
 ---
 
@@ -81,7 +81,7 @@ uv sync --locked
 uv run --locked alembic upgrade head
 uv run --locked python scripts/check_db.py
 
-# 3.（選用）匯入食藥署營養資料：步驟見 docs/nutrition/SOURCES.md
+# 3.（選用）匯入食藥署營養資料：步驟見 docs/database/nutrition-sources.md
 
 # 4.（選用）安裝 AI：安裝 Ollama（https://ollama.com）後執行
 ollama pull qwen2.5:7b        # 約 4.7 GB
@@ -117,7 +117,7 @@ ollama pull qwen2.5:7b        # 約 4.7 GB
 | 營養資料 | 食藥署 食品營養成分資料庫 2025版UPDATE1 | 2,213 | 政府資料開放授權條款第 1 版，必須顯名（營養頁已附聲明） |
 | 外部食譜 | TheMealDB | 即時查詢 | 只在使用者沒設任何飲食限制，且有開啟這個功能時才查詢 |
 
-完整的出處、原文摘錄和「上線前待確認」事項，請見 [docs/shelf_life/SOURCES.md](shelf_life/SOURCES.md) 和 [docs/nutrition/SOURCES.md](nutrition/SOURCES.md)。原始下載的檔案（FoodKeeper JSON、營養資料 ZIP）不會放進 Git。
+完整的出處、原文摘錄和「上線前待確認」事項，請見 [docs/shelf_life/SOURCES.md](shelf_life/SOURCES.md) 和 [docs/database/nutrition-sources.md](../../database/nutrition-sources.md)。原始下載的檔案（FoodKeeper JSON、營養資料 ZIP）不會放進 Git。
 
 ---
 

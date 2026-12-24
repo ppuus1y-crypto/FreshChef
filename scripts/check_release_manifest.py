@@ -21,7 +21,7 @@ ARCHIVE_ROOT="FreshChef_AI_V1.3.5_Modern/"
 MAX_MANIFEST=2*1024*1024
 REQUIRED={"README.md", "backend/main.py", "docs/FreshChef_API_V1.3.5.yaml",
           "database/001_schema.sql", "database/seed.sql", "alembic/versions/0001_baseline.py",
-          "uv.lock", "frontend/package-lock.json", "compose.demo.yaml", "docs/BATCH15_RELEASE.md"}
+          "uv.lock", "frontend/package-lock.json", "compose.demo.yaml", "docs/operations/release.md"}
 
 
 def legal_path(rel):

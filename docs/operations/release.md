@@ -8,7 +8,7 @@
 - `RELEASE_MANIFEST.sha256`：除清單本身之外所有交付檔案的 SHA256 清單。ZIP 驗證可檢查精確檔案集合，解壓後檢查列出的檔案；此為完整性校驗，非簽章或來源身分保證。
 - `scripts/release_acceptance.py`：離線候選驗收、獨立 PG 驗收、本機 HTTP 唯讀 smoke，JSON 報告表明每項 PASS/FAIL/NOT_RUN，不能把「未執行」當通過。
 - `compose.demo.yaml`：完全獨立的期末演示環境，不使用原會員資料、原 .env、原 volume、不提供 AI/SMTP 假成功。
-- 本文件、[展示指南](BATCH15_DEMO.md)、[使用手冊](BATCH15_USER_GUIDE.md)、[發布門檻](BATCH15_RELEASE_GATES.md)、[本地驗收證據](batch15_evidence/RESULTS.md)。
+- 本文件、[展示指南](../guides/demo.md)、[使用手冊](../guides/user-guide.md)、[發布門檻](release-gates.md)、[本地驗收證據](../archive/evidence/batch15/RESULTS.md)。
 
 **這是 V1.3.5 功能交付候選版（RC1），尚非正式上線發布。** 程式與靜態規格覆蓋不能證明全功能或真正第三方服務已驗收。
 
@@ -25,7 +25,7 @@ docker compose -f compose.yaml -f compose.full.yaml ps -a
 
 前台 http://127.0.0.1:5173/，後台 http://127.0.0.1:5173/admin.html，Swagger http://127.0.0.1:5173/docs。現有帳號照原密碼登入。全容器模式不用另外開 Uvicorn/Vite。**本次未修改原 DB migration，不需要手動重建。**
 
-新組員第一次安裝請參考 [Batch 10](BATCH10_REPOSITORY.md) 及 [Batch 11](BATCH11_DOCKER.md)，先自訂私密 .env、初始化全新資料庫並建立管理者，不能沿用別人的密碼。若只是演示，優先使用獨立 demo stack。
+新組員第一次安裝請參考 [Batch 10](../archive/migration-history/BATCH10_REPOSITORY.md) 及 [Batch 11](docker.md)，先自訂私密 .env、初始化全新資料庫並建立管理者，不能沿用別人的密碼。若只是演示，優先使用獨立 demo stack。
 
 ## 3. 一次執行候選版本驗收
 
@@ -69,7 +69,7 @@ Remove-Item Env:FRESHCHEF_TEST_PASSWORD
 uv run --locked python scripts/release_acceptance.py --profile live --base http://127.0.0.1:5173
 ```
 
-若為 demo 改成 15174。僅 localhost，檢查健康、前後台 HTML、Swagger 契約、未授權及 404，不寫會員或 DB。真正 browser E2E 依 [Batch 12](BATCH12_E2E.md)，有合成 fixture 及真 PG（外部 AI/營養替身）兩 profile。
+若為 demo 改成 15174。僅 localhost，檢查健康、前後台 HTML、Swagger 契約、未授權及 404，不寫會員或 DB。真正 browser E2E 依 [Batch 12](e2e.md)，有合成 fixture 及真 PG（外部 AI/營養替身）兩 profile。
 
 ## 5. GitHub 準備（尚未上傳）
 

@@ -54,7 +54,7 @@ uv run python -m unittest discover -s tests -p "test*schemas.py"
 uv run python scripts/check_frontend.py
 uv run pytest -q
 ```
-若要執行寫入 PostgreSQL 的驗收，依 docs/MIGRATION_PLAN.md 第 4 節設定 **隔離測試 DB 5434/freshchef_test**，再執行 `uv run pytest -q tests/test_pg_household.py`。本測試包含會員隔離、人數上下限、PATCH、刪除子資料、效期範圍、歷史通知、去重與已讀狀態。測試只清理本次隨機帳號的資料，不使用開發 DB。
+若要執行寫入 PostgreSQL 的驗收，依 docs/archive/migration-history/MIGRATION_PLAN.md 第 4 節設定 **隔離測試 DB 5434/freshchef_test**，再執行 `uv run pytest -q tests/test_pg_household.py`。本測試包含會員隔離、人數上下限、PATCH、刪除子資料、效期範圍、歷史通知、去重與已讀狀態。測試只清理本次隨機帳號的資料，不使用開發 DB。
 
 交付環境已通過靜態檢查 5/5、Pydantic/日期規則 26/26、Node 前端純邏輯 10/10，未安裝完整資料庫、SQLAlchemy/Psycopg/Alembic、TypeScript/Vite 工具鏈，FastAPI TestClient、PostgreSQL 工作流、Postman、Vite build、瀏覽器整合與實際 RWD 尚未驗證。GitHub CI 腳本已提供，未實際在 GitHub 執行。
 

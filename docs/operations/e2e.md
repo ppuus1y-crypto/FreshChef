@@ -24,7 +24,7 @@ fixture **不是正式後端**，不測真實 PostgreSQL、JWT 加密、安全�
 - `compose.e2e.yaml`：獨立專案 freshchef-modern-e2e，專用 DB、角色、port 15434、volume。
 - `requirements-e2e.txt`：額外固定 Playwright 及其依賴版本，不修改 uv.lock 或正式 image。
 - `tests/test_e2e_support.py`：11 個驗收基礎設施測試（含 guard、模型候選驗證、實際合成 HTTP 流程）。
-- `docs/BATCH12_ENDPOINT_CHECKLIST.md`：原 60 API 端點逐支驗收追蹤。
+- `docs/archive/migration-history/BATCH12_ENDPOINT_CHECKLIST.md`：原 60 API 端點逐支驗收追蹤。
 - `.github/workflows/ci.yml`：增加 browser-e2e job，兩個 profile、sanitized report；保留原四個 job。
 
 ## 3. 15 項自動化瀏覽器案例
@@ -51,7 +51,7 @@ fixture **不是正式後端**，不測真實 PostgreSQL、JWT 加密、安全�
 
 ## 4. Windows / VS Code 操作（不影響原系統）
 
-若只使用網站，沿用 [Batch 11 Docker 部署指南](BATCH11_DOCKER.md)，不是必須先跑 E2E。若驗收，另開 PowerShell，在此批新專案根目錄執行：
+若只使用網站，沿用 [Batch 11 Docker 部署指南](docker.md)，不是必須先跑 E2E。若驗收，另開 PowerShell，在此批新專案根目錄執行：
 
 ```powershell
 uv sync --locked --python 3.12
@@ -107,6 +107,6 @@ GitHub CI 的新 job 同時測 fixture 和 postgres（預設依序，前者失�
 
 ## 5. 本批執行證據與限制
 
-詳細執行輸出及 baseline 比對在 `docs/batch12_evidence/`。**182 pytest passed、10 PG skipped、179 subtests passed**（新增 11 個支援測試包含在 182 內）；靜態契約 5/5、前端規則 28/28、TypeScript/Vite 編譯與 repo 鎖檔檢查通過。本環境的 Chromium 啟動 wrapper 存在，但實際 browser binary 缺失，Playwright 啟動失敗，**15 項 UI 尚未實跑**；沒有 Docker、PostgreSQL server，真實 PG transaction 及實機容器待驗。HTTP fixture 流程、模型輸出與 production candidate 驗證、環境 guard 等已執行；不可將 fixture HTTP PASS 視作真實 API、JWT 或 DB 安全性通過。依賴由 Batch 10 已鎖定的環境再使用，非這次全新依賴下載。
+詳細執行輸出及 baseline 比對在 `docs/archive/evidence/batch12/`。**182 pytest passed、10 PG skipped、179 subtests passed**（新增 11 個支援測試包含在 182 內）；靜態契約 5/5、前端規則 28/28、TypeScript/Vite 編譯與 repo 鎖檔檢查通過。本環境的 Chromium 啟動 wrapper 存在，但實際 browser binary 缺失，Playwright 啟動失敗，**15 項 UI 尚未實跑**；沒有 Docker、PostgreSQL server，真實 PG transaction 及實機容器待驗。HTTP fixture 流程、模型輸出與 production candidate 驗證、環境 guard 等已執行；不可將 fixture HTTP PASS 視作真實 API、JWT 或 DB 安全性通過。依賴由 Batch 10 已鎖定的環境再使用，非這次全新依賴下載。
 
 未覆蓋所有瀏覽器畫面、所有參數邊界、所有 HTTP status 組合；尚無全瀏覽器矩陣、真實 AI／SMTP 驗證、人工可用性、正式壓測、完整安全掃描、備份還原驗收。Batch 13 建議針對資安、PostgreSQL/頭像一致備份與還原演練（先使用獨立測試環境），不得自行放寬正式環境保護。

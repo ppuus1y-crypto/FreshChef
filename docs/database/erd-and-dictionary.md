@@ -524,4 +524,4 @@ flowchart LR
 ## 辨識資料與舊 DB 遷移
 現有 ocr_records：成功辨識的 result_json、user_id、status、created_at、id。沒有原圖表、修正紀錄、失敗/模型歷程專表或多張照片關聯；不擴充 V1.3.5。未來先確定保存目的、個資、刪除政策、契約版本。
 
-舊 MySQL schema 和 seed 位元保留於 database/mysql_*_reference.sql，不可對 PostgreSQL 執行。舊資料未搬移。若獲授權，先備份、在隔離 DB 轉換 UTC/JSON/identity/collation、依 FK 順序搬移、逐表 count 與抽樣驗收，再決定正式切換；不搬旧 session/token，要求重新登入。不提供破壞性 downgrade。原歷史 ERD 位於 docs/original，圖上的 MySQL 型別非現行 PostgreSQL。
+舊 MySQL schema 和 seed 位元保留於 database/mysql_*_reference.sql，不可對 PostgreSQL 執行。舊資料未搬移。若獲授權，先備份、在隔離 DB 轉換 UTC/JSON/identity/collation、依 FK 順序搬移、逐表 count 與抽樣驗收，再決定正式切換；不搬旧 session/token，要求重新登入。不提供破壞性 downgrade。原歷史 ERD 位於 docs/product/original-spec-v1.3.5，圖上的 MySQL 型別非現行 PostgreSQL。

@@ -54,6 +54,6 @@ git add 為示範，依實際修改選檔。由組員開 PR、另一人 review�
 |API|backend、tests、postman|YAML、權限、狀態碼/schema|
 |前端|frontend|API body、RWD、XSS、loading/error|
 |AI/資料|ai_provider、recognition、recipes、nutrition、報價 CLI|授權、費用、隱私、來源|
-|QA|tests、docs/team_handover|隔離 DB、E2E、CI、issue|
+|QA|tests、docs/archive/handover-2026-12-12|隔離 DB、E2E、CI、issue|
 
 由組長自行指定，不假設人數；每個 issue 一位負責人＋另一位驗收，組員不共用管理者或開發 DB。

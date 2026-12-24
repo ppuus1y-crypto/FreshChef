@@ -16,7 +16,7 @@
 | UI-022 Q 版生成 | 不屬現行 API 契約、暫緩 | 需求確認後進入新版本 |
 | 服務維運 | Docker、CI、備份還原、監控及 RC/demo 工具已提供 | 真實 Docker/Windows/CI/還原測試、正式資安與發布 |
 
-原 YAML 有 60 個操作（API-023～025 依原契約取消，原編號保留）；原 60 路由對應 60/60 **不是 100% 整合驗收**。逐支 API 追蹤沿用 docs/BATCH12_ENDPOINT_CHECKLIST.md，Postman/Swagger 原契約不變。操作性工具端點另計，不混入 60。
+原 YAML 有 60 個操作（API-023～025 依原契約取消，原編號保留）；原 60 路由對應 60/60 **不是 100% 整合驗收**。逐支 API 追蹤沿用 docs/archive/migration-history/BATCH12_ENDPOINT_CHECKLIST.md，Postman/Swagger 原契約不變。操作性工具端點另計，不混入 60。
 
 ## 2. 版本發布前核對表（本批不代簽）
 
