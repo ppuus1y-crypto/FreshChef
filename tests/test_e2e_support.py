@@ -49,7 +49,7 @@ def test_model_candidate_validates_under_production_rules():
     raw=recipe_candidate(1)
     parsed=Candidate.model_validate(raw)
     assert parsed.ingredients[1].name=="番茄"
-    from backend.recipes.application.rules import validate_candidate
+    from backend.recipes.application.validation import validate_candidate
     from backend.kernel.clock import today_tw
     date_value=today_tw()+timedelta(days=1)
     result=validate_candidate(raw,dict(servings=2,difficulty="all",allow_missing=True,exclude_dislikes=True),

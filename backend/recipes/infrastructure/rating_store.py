@@ -1,7 +1,7 @@
 """會員評價持久化。呼叫者必須在 authorized() 的交易與會員鎖內。"""
 from sqlalchemy import select, func
 from .models import RecipeRating
-from ..application.preferences import PreferenceProfile, snapshot_key, features
+from ..domain.taste import PreferenceProfile, snapshot_key, features
 
 
 def profile_for(s, uid):

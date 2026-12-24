@@ -3,7 +3,7 @@ import json,threading,unittest
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from datetime import date,timedelta
 from backend.food_knowledge.domain.health import is_low_oil_low_salt
-from backend.recipes.application.rules import catalog_recipes
+from backend.recipes.application.validation import catalog_recipes
 from backend.recipes.infrastructure.mealdb_source import meal_to_row, MealDbRecipeSource, MAX_RESPONSE
 from backend.recipes.application.translate import FAILED_NOTE
 from backend.recipes.interface.router import refresh,finish

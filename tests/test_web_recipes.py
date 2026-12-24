@@ -7,7 +7,7 @@ from backend.integrations.llm import client as llm_client
 from backend.recipes.infrastructure import web_recipes
 from backend.food_knowledge.domain.allergens import allergen_tags
 from backend.recipes.infrastructure.web_recipes import WebRecipeSource, get_web_recipe_source, to_row, local_row, json_object, pages_from, fits, SOURCE, NOTE, TAVILY_URL, PAGE_CHARS
-from backend.recipes.application.rules import catalog_recipes
+from backend.recipes.application.validation import catalog_recipes
 
 TODAY=date(2026,12,18)
 DATA={"servings":2,"exclude_dislikes":True,"allow_missing":True,"prioritize_expiring":True,

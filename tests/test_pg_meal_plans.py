@@ -86,7 +86,7 @@ def test_weekly_plan_workflow(monkeypatch):
 
 def verify_egg_allergy(call, token, request, monkeypatch):
     from datetime import date, timedelta
-    from backend.meal_planning.application import planner as meal_plan_rules
+    from backend.meal_planning.domain import planner as meal_plan_rules
     from backend.meal_planning.interface import draft_router as weekly
 
     start = date.today() + timedelta(days=7-date.today().weekday())

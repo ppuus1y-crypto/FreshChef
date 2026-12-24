@@ -13,20 +13,22 @@ from ...household import api as household
 from ..infrastructure.models import (Recommendation, Recipe, RecipeIngredient, RecipeStep, RecipeKitchenware, CookingHistory, RecipeCatalog, RecipeRating)
 from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)
 from .schemas import RecipeRequest, ChatRequest, CompleteRecipe, RecipeRatingInput
-from ..application.rules import (is_staple, is_aromatic, conflict, rank_recipes, completion_hash, missing_ingredients, usable_tools, kitchenware_note, catalog_recipes, rank_group, by_group, spread, CATALOG_VERSION, TO_TASTE, catalog_note)
+from ..domain.rules import is_staple, is_aromatic, conflict, rank_recipes, completion_hash, missing_ingredients, usable_tools, kitchenware_note, rank_group, by_group, spread, CATALOG_VERSION, TO_TASTE, catalog_note
+from ..application.validation import catalog_recipes
 from ...kernel.clock import Clock, get_clock
 from ...integrations.llm.client import LLMClient, get_llm_client
 from ..application.rerank import choose, rule_reason, days_left, PROMPT_VERSION, RULE_MODEL
 from ..infrastructure.mealdb_source import RecipeSource, get_recipe_source, SOURCE
 from ..infrastructure.web_recipes import WebSource, get_web_recipe_source, fits, SOURCE as WEB_SOURCE, NOTE as WEB_NOTE
 from ..infrastructure.library import save_web_recipes
-from ..application.preferences import PreferenceReader, get_preference_reader, dish_key
-from ..application.chat_settings import asks_settings, settings, describe
+from ..domain.taste import PreferenceReader, dish_key
+from ..application.preferences import get_preference_reader
+from ..domain.chat_settings import asks_settings, settings, describe
 from ..application.chat import CHAT_PROMPT_VERSION, parse, rule_wish, chooser, understood, matched, prefer, hit, is_food, repair, Wish, DISH_FORMS, stock_only, without_stock_words, amounts, without_amounts, asked_stock, FILLER
 from ..application.translate import translate, FAILED_NOTE
 from ...food_knowledge.api import canonical, substitute
 from ...food_knowledge.api import diets
-from ..application.preferences import catalog_key
+from ..domain.taste import catalog_key
 from ..infrastructure.rating_store import profile_for, rating_for, save_rating, key_for
 
 router=APIRouter(prefix="/api/v1")

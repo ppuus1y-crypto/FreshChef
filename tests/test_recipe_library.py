@@ -5,7 +5,8 @@ import pytest
 from backend.food_knowledge.domain.allergens import allergen_tags
 from backend.food_knowledge.domain.food_names import names as master_names
 from backend.food_knowledge.domain.reference_lists import ALLERGEN_TAG_PREFIX, CUISINES, KITCHENWARE
-from backend.recipes.application.rules import LIBRARY_SOURCE, catalog_recipes, conflict, spread
+from backend.recipes.domain.rules import LIBRARY_SOURCE, conflict, spread
+from backend.recipes.application.validation import catalog_recipes
 from scripts.import_recipe_library import coverage,dish,load,outside_master,validate
 
 LIBRARY=load()

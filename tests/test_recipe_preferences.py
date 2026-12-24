@@ -3,9 +3,9 @@ from datetime import date, timedelta
 from decimal import Decimal
 import pytest
 from pydantic import ValidationError
-from backend.recipes.application.preferences import PreferenceProfile, catalog_key, legacy_key, features, annotate
+from backend.recipes.domain.taste import PreferenceProfile, catalog_key, legacy_key, features, annotate
 from backend.recipes.interface.schemas import RecipeRatingInput
-from backend.recipes.application.rules import catalog_recipes
+from backend.recipes.application.validation import catalog_recipes
 from backend.recipes.interface.router import finish
 from backend.recipes.application.rerank import choose
 from backend.meal_planning.application.planner import build_plan, NoFeasiblePlan, POOL

@@ -4,13 +4,15 @@ from datetime import date,timedelta
 from pydantic import ValidationError
 from backend.food_knowledge.domain import allergens as allergen_supplement
 from backend.food_knowledge.domain import food_names as ingredient_master
-from backend.recipes.application.chat_settings import asks_settings, describe, settings
+from backend.recipes.domain.chat_settings import asks_settings, describe, settings
 from backend.food_knowledge.domain.matching import mentions, plain_food
 from backend.recipes.application.rerank import LLMPicks, choose, rule_reason
 from backend.food_knowledge.domain.reference_lists import ALLERGEN_CATEGORIES
-from backend.recipes.application.preferences import StoredPreferences, RatingPreferences, PreferenceProfile, Preferences, dish_key, get_preference_reader
+from backend.recipes.domain.taste import RatingPreferences, PreferenceProfile, Preferences, dish_key
+from backend.recipes.application.preferences import StoredPreferences, get_preference_reader
 from backend.recipes.application.chat import Wish, chooser, hit, parse, prefer, rule_wish, SYSTEM
-from backend.recipes.application.rules import conflict, catalog_recipes, missing_ingredients, rank_group, rank_recipes
+from backend.recipes.domain.rules import conflict, missing_ingredients, rank_group, rank_recipes
+from backend.recipes.application.validation import catalog_recipes
 from backend.recipes.interface.schemas import RecipeRequest
 from backend.recipes.interface.router import candidate_limit,finish,preference_state,refresh
 from tests.test_llm_recommend import FakeLLM

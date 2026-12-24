@@ -4,7 +4,8 @@ from datetime import date,timedelta
 from PIL import Image,PngImagePlugin
 from pydantic import ValidationError
 from backend.recipes.interface.schemas import RecipeRequest, CompleteRecipe
-from backend.recipes.application.rules import validate_candidate, rank_recipes, completion_hash, conflict, missing_ingredients, usable_tools, kitchenware_note
+from backend.recipes.domain.rules import rank_recipes, completion_hash, conflict, missing_ingredients, usable_tools, kitchenware_note
+from backend.recipes.application.validation import validate_candidate
 from backend.intake.infrastructure.image_rules import clean_image, validate_result, ImageInputError, MAX_FILE
 
 TODAY=date(2026,12,12)

@@ -33,7 +33,8 @@ def rating_rows(session, owner_id):
                            .where(RecipeRating.user_id == owner_id, Recipe.user_id == owner_id)).all()
 
 # --- re-exports used by meal planning (generated from its actual imports) ---
-from .application.preferences import PreferenceProfile, annotate, catalog_key, features, legacy_key  # noqa: F401,E402
-from .application.rules import CHECK_AMOUNT_TAG, TO_TASTE, catalog_recipes, conflict, rank_recipes  # noqa: F401,E402
+from .domain.taste import PreferenceProfile, annotate, catalog_key, features, legacy_key  # noqa: F401,E402
+from .domain.rules import CHECK_AMOUNT_TAG, TO_TASTE, conflict, rank_recipes  # noqa: F401,E402
+from .application.validation import catalog_recipes  # noqa: F401,E402
 from .infrastructure.rating_store import profile_for, rating_for, save_rating  # noqa: F401,E402
 from .interface.schemas import RecipeRatingInput  # noqa: F401,E402

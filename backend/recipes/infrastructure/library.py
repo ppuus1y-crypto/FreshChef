@@ -10,7 +10,7 @@ from ...kernel.db import transaction
 from ...food_knowledge.api import names as master_names
 from ...food_knowledge.api import recipe_problems
 from .models import RecipeCatalog
-from ..application.rules import is_staple
+from ..domain.rules import is_staple
 from ...food_knowledge.api import norm, group, canonical
 from .web_recipes import SOURCE as WEB_SOURCE
 

@@ -2,7 +2,8 @@
 import os
 import pytest
 from backend.food_knowledge.domain.reference_lists import KITCHENWARE
-from backend.recipes.application.rules import CATALOG_NOTE, CHECK_AMOUNT_NOTE, CHECK_AMOUNT_TAG, LIBRARY_NOTE, LIBRARY_SOURCE, OFFICIAL_SOURCE, catalog_note, catalog_recipes, is_staple
+from backend.recipes.domain.rules import CATALOG_NOTE, CHECK_AMOUNT_NOTE, CHECK_AMOUNT_TAG, LIBRARY_NOTE, LIBRARY_SOURCE, OFFICIAL_SOURCE, catalog_note, is_staple
+from backend.recipes.application.validation import catalog_recipes
 from backend.food_knowledge.domain.synonyms import same_food
 from scripts.import_official_recipes import convert,dish,existing_files,in_master_only,load,outside_master,split_duplicates,too_much,validate
 

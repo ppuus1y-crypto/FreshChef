@@ -143,7 +143,7 @@ class RestrictionsSkipExternal(unittest.TestCase):
 
     def test_why_allergy_must_block(self):
         # 自由輸入的過敏「豬肉」：英文 Chorizo 翻成西班牙臘腸，中文比對與 11 類關鍵字都擋不到
-        from backend.recipes.application.rules import catalog_recipes
+        from backend.recipes.application.validation import catalog_recipes
         row=meal_to_row(meal(("Eggs","2"),("Chorizo","4 slices")))
         foods_=[{"id":1,"name":"雞蛋","expiry_date":TODAY}]
         self.assertEqual(len(catalog_recipes([row],DATA,foods_,[],[{"kind":"allergen","name":"豬肉"}])),1)
