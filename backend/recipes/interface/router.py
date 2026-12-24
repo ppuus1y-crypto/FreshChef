@@ -8,7 +8,7 @@ from ...kernel.security import invalid
 from ...identity.api import authorized
 from ...kernel.deps import Member, Ident
 from ...inventory import api as inventory
-from ...inventory_rules import today_tw
+from ...kernel.clock import today_tw
 from ...household import api as household
 from ..infrastructure.models import (Recommendation, Recipe, RecipeIngredient, RecipeStep, RecipeKitchenware, CookingHistory, RecipeCatalog, RecipeRating)
 from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)

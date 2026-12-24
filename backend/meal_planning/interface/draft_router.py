@@ -17,7 +17,7 @@ from sqlalchemy import delete, select
 
 from ...kernel.envelope import ok
 from ...kernel.deps import Member
-from ...inventory_rules import today_tw
+from ...kernel.clock import today_tw
 from ...kernel.schemas import StrictBody
 from ...integrations.llm.client import get_llm_client, LLMError
 from ..application.planner import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan

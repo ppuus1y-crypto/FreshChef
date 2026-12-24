@@ -16,7 +16,7 @@ from ...integrations.http import NoRedirect
 from ...food_knowledge.api import KITCHENWARE
 from ...food_knowledge.api import canonical, norm
 
-log=logging.getLogger("backend.recipe_sources")  # name kept from before the module moved
+log=logging.getLogger("backend.recipes.infrastructure.mealdb_source")  # name kept from before the module moved
 
 SOURCE="themealdb"
 MAX_RESPONSE=2*1024*1024   # 單次回應上限；lookup 一筆約數 KB

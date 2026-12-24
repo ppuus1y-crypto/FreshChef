@@ -5,7 +5,7 @@ from pydantic import ValidationError
 from backend.inventory.interface.schemas import IngredientCreate, IngredientPatch, Estimate, Consume
 from backend.kernel.schemas import MasterCreate, MasterPatch
 from backend.household.schemas import Ownership
-from backend.inventory_rules import expiry_status
+from backend.inventory.domain.expiry import expiry_status
 
 class InventorySchemas(unittest.TestCase):
     def test_create(self):

@@ -1,32 +1,9 @@
-"""Layering policy: shared HTTP helpers come from backend.api / backend.core, never from another router."""
+"""Architecture rules for the bounded-context layout: kernel and integrations stay at the bottom, domain layers
+stay pure, and a context reaches another only through its api module."""
 import ast
 from pathlib import Path
 
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
-# Names that live in the shared layers; importing them from a router module re-creates router->router coupling.
-SHARED = {
-    "auth": {"ok", "message", "utc", "audit", "Limiter", "rate"},
-    "ingredients": {"Member", "Ident", "QueryID", "days_value", "bool_query"},
-    "masters": {"Member", "Admin", "Ident"},
-}
-
-
-def violations():
-    found = []
-    for file in sorted(BACKEND.rglob("*.py")):
-        rel = file.relative_to(BACKEND)
-        if rel.parts[0] == "m2":
-            continue
-        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and node.level and node.module in SHARED:
-                bad = {a.name for a in node.names} & SHARED[node.module]
-                if bad:
-                    found.append(f"{rel.as_posix()}:{node.lineno} imports {sorted(bad)} from .{node.module}")
-    return found
-
-
-def test_shared_helpers_not_imported_from_routers():
-    assert violations() == []
 
 
 def test_kernel_depends_on_nothing_outside_kernel():
@@ -40,11 +17,10 @@ def test_kernel_depends_on_nothing_outside_kernel():
                 assert (node.module or "").split(".")[0] in local | {""}, f"kernel/{file.name} imports {node.module}"
 
 
-def test_compat_aliases_contain_no_logic():
-    """Old module paths that only forward to kernel must stay three-line aliases."""
-    for name in ("clock", "errors", "cloud", "http_safety", "observability", "db"):
-        text = (BACKEND / f"{name}.py").read_text(encoding="utf-8")
-        assert "sys.modules[__name__] = _m" in text and len(text.splitlines()) <= 8, name
+def test_backend_root_has_only_the_composition_modules():
+    """Every feature lives in a bounded-context package; the root keeps the app factory and the model registry."""
+    stray = sorted(f.name for f in BACKEND.glob("*.py") if f.name not in {"__init__.py", "main.py", "models.py"})
+    assert stray == [], f"modules left at backend/ root: {stray}"
 
 
 def test_integrations_depend_only_on_kernel_and_themselves():
@@ -82,7 +58,7 @@ def test_domain_layers_are_pure():
             assert not FORBIDDEN_IN_DOMAIN & set(names), f"{context}/domain/{file.name} imports {names}"
 
 
-NOT_CONTEXTS = {"kernel", "integrations", "api", "core", "m2", "data", "__pycache__"}
+NOT_CONTEXTS = {"kernel", "integrations", "m2", "data", "__pycache__"}
 
 
 def contexts():

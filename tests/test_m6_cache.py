@@ -4,7 +4,7 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from fastapi.testclient import TestClient
 
-from backend import weekly_prices as prices
+from backend.pricing.infrastructure import price_cache as prices
 from backend.main import create_app
 
 

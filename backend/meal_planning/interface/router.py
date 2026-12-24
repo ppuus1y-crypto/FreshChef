@@ -11,7 +11,7 @@ from ...recipes import api as recipes
 from ...household import api as household
 from ...household.api import restrictions_for
 from ...recipes.api import catalog_rows, snapshot, save_recipe, owned_recipe
-from ...inventory_rules import today_tw
+from ...kernel.clock import today_tw
 from ...recipes.api import legacy_key, features, annotate, catalog_key
 from ...recipes.api import profile_for, rating_for, save_rating
 from ...recipes.api import RecipeRatingInput

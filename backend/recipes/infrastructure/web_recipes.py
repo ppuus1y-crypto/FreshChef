@@ -23,7 +23,7 @@ from ...food_knowledge.api import allergen_tags
 from ...food_knowledge.api import norm, same_food
 from ...food_knowledge.api import ingredient_master
 
-log=logging.getLogger("backend.web_recipes")  # name kept from before the module moved
+log=logging.getLogger("backend.recipes.infrastructure.web_recipes")  # name kept from before the module moved
 
 SOURCE="web_search"
 NOTE="此食譜由 AI 依網路搜尋到的網頁整理，可能與原網頁不同；份量與步驟請點來源確認。"

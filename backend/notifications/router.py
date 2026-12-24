@@ -8,7 +8,7 @@ from ..kernel.envelope import ok, message, utc
 from ..kernel.errors import fail
 from ..identity.api import authorized
 from ..kernel.deps import Member, Ident, days_value, bool_query
-from ..inventory_rules import today_tw
+from ..kernel.clock import today_tw
 from ..inventory import api as inventory
 from .models import Notification
 from .schemas import NotificationUpdate

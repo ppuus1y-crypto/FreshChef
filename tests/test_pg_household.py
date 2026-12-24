@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import text
 from backend.main import create_app
-from backend.db import database_url,transaction
-from backend.inventory_rules import today_tw
+from backend.kernel.db import database_url, transaction
+from backend.kernel.clock import today_tw
 
 pytestmark=pytest.mark.skipif(os.getenv("FRESHCHEF_PG_TEST")!="1",reason="須明確啟用 PostgreSQL 獨立驗收")
 

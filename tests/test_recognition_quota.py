@@ -6,9 +6,10 @@ from io import BytesIO
 import pytest
 from PIL import Image
 
-from backend import recognition, recognition_quota
+from backend.intake.interface import router as recognition
+from backend.intake.infrastructure import quota as recognition_quota
 from backend.m2.team_recognition import TeamRecognitionResult
-from backend.m2_host import build_service
+from backend.intake.infrastructure.m2_acl import build_service
 
 
 def png():

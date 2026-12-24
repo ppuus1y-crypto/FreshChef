@@ -18,7 +18,7 @@ from ..interface.schemas import MAX_COUNT
 PROMPT_VERSION="rerank-v3"   # v2：不再請 LLM 寫理由；v3：道數 1–10、帶入使用者勾選的條件
 RULE_MODEL=CATALOG_MODEL   # 沒用 LLM 時記成 recipe-catalog，與舊資料相容
 EXPIRING_DAYS=3
-log=logging.getLogger("backend.llm_rerank")  # name kept from before the module moved
+log=logging.getLogger("backend.recipes.application.rerank")  # name kept from before the module moved
 
 SYSTEM='''你是家庭料理推薦助理。使用者會給你 candidates（已由程式篩選過忌口與廚具的候選食譜）、
 inventory（庫存與剩餘天數）和 preferences。days_left 是距離到期的天數：0＝今天到期、1＝明天到期、2＝後天到期，負數＝已過期。請從 candidates 挑出剛好 count 道（候選不到 count 道時全部挑）最適合今天煮的菜，不可重複，

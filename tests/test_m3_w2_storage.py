@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import tempfile
 
-from backend import inventory_rules
+from backend.inventory import api as inventory_rules
 from backend.food_knowledge.domain import storage_rules
-from backend.synonyms import canonical, same_food
+from backend.food_knowledge.domain.synonyms import canonical, same_food
 
 
 ROOT = Path(__file__).resolve().parents[1]

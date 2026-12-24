@@ -6,7 +6,9 @@ Batches are returned as StockBatch aggregates; they expose the same attributes t
 from ..kernel.clock import today_tw
 from .application import use_cases
 from .domain.errors import BatchNotFound  # noqa: F401  (callers may want to catch it)
+from .domain.expiry import estimate_expiry as _estimate_expiry
 from .domain.stock_batch import StockBatch  # noqa: F401
+from .infrastructure.food_knowledge_adapter import FoodKnowledgeAdapter
 from .infrastructure.wiring import services
 from .interface import presenters
 from .interface.schemas import ExpirySource, IngredientFields, Stock, Storage  # noqa: F401  (request types other contexts reuse)
@@ -52,3 +54,8 @@ def record_cooking_use(session, batch, new_status, cooking_id) -> None:
 def present(session, owner_id, batches, today) -> list[dict]:
     """The API representation of batches, with their category ids."""
     return presenters.many(session, owner_id, batches, today)
+
+
+def estimate_expiry(name, storage, purchase_date, opened_date=None, shelf_life=None):
+    """Suggested expiry for a food bought on a date (storage rules + package shelf life); needs no session."""
+    return _estimate_expiry(FoodKnowledgeAdapter(), name, storage, purchase_date, opened_date, shelf_life)

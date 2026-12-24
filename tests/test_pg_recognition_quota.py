@@ -6,8 +6,8 @@ from datetime import date
 import pytest
 from sqlalchemy import text
 
-from backend.db import database_url, transaction
-from backend.recognition_quota import reserve
+from backend.kernel.db import database_url, transaction
+from backend.intake.infrastructure.quota import reserve
 
 pytestmark = pytest.mark.skipif(os.getenv("FRESHCHEF_PG_TEST") != "1", reason="須明確啟用 PostgreSQL 獨立驗收")
 DAY = date(2099, 1, 1)  # far-future day so real counters never collide

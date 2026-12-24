@@ -21,7 +21,7 @@ from .service import audit, authorized, issue, user_data  # noqa: F401  (user_da
 router=APIRouter(prefix="/api/v1")
 DUMMY_HASH=generate_password_hash(secrets.token_hex(32))
 RESET_MESSAGE="若信箱已註冊，將收到重設密碼通知"
-logger=logging.getLogger("backend.auth")  # name kept from before the module moved
+logger=logging.getLogger("backend.identity.router")  # name kept from before the module moved
 
 def check_hash(row,candidate):
     return check_password_hash(row.password_hash if row else DUMMY_HASH,candidate) and row is not None

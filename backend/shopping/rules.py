@@ -1,6 +1,5 @@
-"""採買規則（相容層）：報價相關規則已搬到 backend.pricing.domain.quotes，這裡保留舊名稱供舊呼叫端使用。"""
+"""採買規則：報價與估價規則在 pricing context（pricing.api），這裡只放採買清單本身的規則。"""
 from decimal import Decimal
-from ..pricing.api import (STORES, FIELDS, filter_values, select_quotes)  # noqa: F401  (re-exported)
 
 
 def confirmed_quantities(items):

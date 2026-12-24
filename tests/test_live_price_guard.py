@@ -3,9 +3,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from backend import shopping_actions, shopping_live
-from backend.core.ratelimit import Limiter
-from backend.security import APIError
+from backend.shopping import actions as shopping_actions
+from backend.pricing.infrastructure import live_markets as shopping_live
+from backend.kernel.ratelimit import Limiter
+from backend.kernel.errors import APIError
 
 
 @pytest.fixture(autouse=True)

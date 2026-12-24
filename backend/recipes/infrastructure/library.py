@@ -14,7 +14,7 @@ from ..application.rules import is_staple
 from ...food_knowledge.api import norm, group, canonical
 from .web_recipes import SOURCE as WEB_SOURCE
 
-log=logging.getLogger("backend.recipe_library")  # name kept from before the module moved
+log=logging.getLogger("backend.recipes.infrastructure.library")  # name kept from before the module moved
 WEB_LICENSE="網路食譜，由 AI 整理；內容以來源網頁為準"
 
 def main_ingredients(recipe)->frozenset:

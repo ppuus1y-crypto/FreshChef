@@ -19,7 +19,7 @@ from ...food_knowledge.api import food_names, FOOD_CLASSES
 from ...food_knowledge.api import KEYS as DIET_KEYS
 
 CHAT_PROMPT_VERSION="chat-v3"   # v3：多了 diets（飲食限制），只幫忙聽懂，能不能吃由 diets.py 判斷；v2：食材不可寫成加工品（番茄≠番茄醬）；帶入目前勾選的設定；intent 分辨「問設定」
-log=logging.getLogger("backend.recipe_chat")  # name kept from before the module moved
+log=logging.getLogger("backend.recipes.application.chat")  # name kept from before the module moved
 
 SYSTEM='''你是料理需求解析器。使用者用中文描述今天想煮什麼；message 是這次的描述，history 是先前的描述（由舊到新）。
 settings 是使用者在畫面上目前勾選的設定（排除忌口、套用偏好、推薦道數、用餐人數等）；程式會自己套用，不要把設定寫進 keywords_zh。
