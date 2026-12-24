@@ -6,7 +6,8 @@ import re
 from concurrent.futures import ThreadPoolExecutor, wait
 from datetime import datetime, timezone
 from html.parser import HTMLParser
-from http.client import HTTPSConnection
+from pathlib import Path
+from http.client import HTTPException, HTTPSConnection
 from urllib.parse import quote, urljoin, urlsplit
 
 SITES = {
@@ -14,7 +15,7 @@ SITES = {
     "聖德科斯": "https://shop.santacruz.com.tw/search?q={}",
     "萬家福": "https://online.uni-prosperity.com.tw/zh/search/?q={}",
     "好市多": "https://www.costco.com.tw/search?text={}",
-    "愛買": "https://ai4.ysdt.com.tw/BW067863",
+    "愛買": "https://tw.buy.yahoo.com/search/product?p=%E6%84%9B%E8%B2%B7%20{}",
 }
 
 # Verified warehouse-only listings, not live prices or proof of inventory.
@@ -45,11 +46,48 @@ PX_GROUPS = (
 )
 MILK = ("牛奶", "鮮乳", "鮮奶")
 
+# Only expand broad ingredient queries. A named cut must stay that cut.
+FRESH_GROUPS = {
+    "雞肉": r"全雞|雞(?:清?胸肉?|里肌肉?|小腿|腿排肉?|腿肉?|二節翅|三節翅|翅小腿|翅|肉|骨腿|切塊|半隻)",
+    "雞胸": r"雞清?胸肉?", "雞胸肉": r"雞清?胸肉?",
+    "雞里肌": r"雞里肌肉?", "雞里肌肉": r"雞里肌肉?",
+    "雞腿": r"雞(?:小腿|腿排肉?|腿肉?|骨腿)",
+    "雞腿肉": r"雞腿(?:排肉?|肉)", "雞腿排": r"雞腿排肉?",
+    "去骨雞腿肉": r"(?:去骨|無骨)雞腿(?:排肉?|肉)",
+    "雞翅": r"雞(?:二節|三節)?翅",
+    "豬肉": r"豬(?:五花肉?|梅花肉?|里肌肉?|絞肉|後腿肉|小排|肉)|五花豬|梅花豬|松阪豬|(?<!牛)五花肉|梅花肉",
+    "牛肉": r"牛(?:五花肉?|小排|腱肉?|絞肉|肉)|五花牛|肥牛卷",
+    "魚肉": r"魚肉|(?:鯛魚|鮭魚|鱸魚|鱈魚)(?:排|腹肉|下巴|丁)?",
+    "豆腐": r"(?:板|嫩|傳統)?豆腐",
+    "番茄": r"(?:牛|大|小)?(?:番茄|蕃茄)",
+}
+NON_FRESH = re.compile(
+    r"寵物|貓|狗|犬|飼料|毛孩|西莎|寶路|零食|肉鬆|肉乾|肉干|肉條|香腸|火腿|肉丸|雞塊|"
+    r"調理|即食|熟食|咖哩|飯料|便當|醃|烤|炸|滷|煙燻|鹽水|麻辣|辣味|黑胡椒|蒜香|照燒|"
+    r"水餃|餛飩|漢堡|披薩|罐頭|素雞|素肉|植物肉|雞蛋豆腐|油豆腐|凍豆腐|百頁豆腐|番茄醬|"
+    r"肉泥|啾嚕|ciao|十三香|油雞|醉雞|高粱|鹽麴|鹽麹|卡啦|咔啦|醬燒|吮指|紅燒|麵|"
+    r"鹹豬肉|芙蓉豆腐|臭豆腐|肉酥|肉罐|肉羹|肉粉|三杯|蜜汁|香煎|椒麻|羹湯|湯包|"
+    r"花椒|脆皮|香辣|香蒜|BBQ|裹粉|酥皮|胡椒|和風|泰式|日式|義式|紐奧良|蒲燒|蒜味|"
+    r"香檸|薄鹽|牛豬|豬牛|松露|燉|原味嫩雞胸|嫩煎|舒食|不含|預購|辣雞|熟製|香酥|"
+    r"滿漢大餐|來一客|川辣|蔥燒|炒飯|燉飯|飯糰|粥品|香料|肉紙|燴飯|羹飯|調味包",
+    re.I,
+)
+
 
 def matches_product(name: str, title: str) -> bool:
     """Allow brand/origin prefixes and pack sizes, but not another food after the keyword."""
     keyword = unicodedata.normalize("NFKC", name).strip().casefold()
     product = unicodedata.normalize("NFKC", title).casefold()
+    if keyword in FRESH_GROUPS and NON_FRESH.search(product):
+        return False
+    if keyword in FRESH_GROUPS:
+        match = re.search(FRESH_GROUPS[keyword], product)
+        if not match:
+            return False
+        tail = product[match.end():]
+        if keyword not in ("豆腐", "番茄"):
+            tail = re.sub(r"去皮|帶皮|去骨|帶骨|無骨|切片|切塊|切丁|厚切|薄切|小包裝|炒肉片|棒棒腿", "", tail)
+        product = product[:match.start()] + keyword + tail
     if keyword in MILK:
         product = re.sub("|".join(MILK), keyword, product)
     if not keyword or keyword not in product:
@@ -59,7 +97,7 @@ def matches_product(name: str, title: str) -> bool:
         return False
     if re.search(r"泡菜|醃漬|酸菜|乾燥|罐頭|熟食|香草|調味|舒肥|煙燻|胡椒味|巧克力|草莓味|香燻|鹹水|迷迭香|舒迷輕食", prefix):
         return False
-    if suffix.startswith("片") and not re.search("肉|魚", keyword):
+    if suffix.startswith("片") and not re.search("肉|魚|雞", keyword):
         return False
     if suffix.startswith("包") or (keyword == "高麗菜" and re.search("瓶|罐|醃|漬", suffix)):
         return False
@@ -145,7 +183,7 @@ class Cards(HTMLParser):
                     price = offer.get("price") if offer.get("priceCurrency") == "TWD" else None
                     state = str(offer.get("availability")).split("/")[-1]
                     self.cards.append((node["name"], str(price or ""), state not in
-                                       ("OutOfStock","Discontinued","SoldOut"), node.get("url") or ""))
+                                       ("OutOfStock","Discontinued","SoldOut"), node.get("url") or offer.get("url") or ""))
 
 
 def embedded_cards(host, html):
@@ -161,12 +199,20 @@ def embedded_cards(host, html):
 
 
 def listing_url(store, name):
+    if store == "愛買":
+        # Broad terms mostly return prepared food on the marketplace.
+        term = {"牛肉": "牛小排", "魚肉": "鮭魚", "豬肉": "豬五花"}.get(name, name)
+        return SITES[store].format(quote(term, safe=""))
     if store == "全聯福利中心":
         for pattern, code in PX_GROUPS:
             if re.search(pattern, name):
                 return SITES[store].format(code)
-        return "https://shop.pxgo.com.tw/hourArrive/search?keyword=" + quote(name, safe="")
+        return px_search_url(name)
     return SITES[store].format(quote(name, safe=""))
+
+
+def px_search_url(name):
+    return "https://shop.pxgo.com.tw/hourArrive/search/result?q=" + quote(name, safe="")
 
 
 _browser_slots = BoundedSemaphore(2)
@@ -177,7 +223,12 @@ def costco_cards(url, name):
     from playwright.sync_api import sync_playwright
 
     with _browser_slots, sync_playwright() as playwright:
-        browser = playwright.chromium.launch(channel="chrome", timeout=4000)
+        # The pinned Playwright build installs Chrome for Testing. Retain support
+        # for workstations that already use a system installation of Chrome.
+        bundled = Path(playwright.chromium.executable_path).is_file()
+        browser = playwright.chromium.launch(
+            channel="chromium" if bundled else "chrome", headless=True, timeout=6000
+        )
         try:
             page = browser.new_page()
             page.goto(url, wait_until="domcontentloaded", timeout=9500)
@@ -198,11 +249,37 @@ def costco_cards(url, name):
 
 def fetch(store, name):
     target=urlsplit(listing_url(store, name))
+    if store == "愛買" and name in AMART_FALLBACK:
+        try:
+            items = fetch_listing(target, name)
+        except (OSError, HTTPException):
+            items = []
+        if items:
+            return items
+        alternate = listing_url(store, AMART_FALLBACK[name])
+        return fetch_listing(urlsplit(alternate), name)
     if store == "好市多":
         try:
             return costco_cards(target.geturl(), name)
         except ImportError:
             pass
+    if store == "全聯福利中心" and name in FRESH_GROUPS:
+        products = {}
+        for url in dict.fromkeys((target.geturl(), px_search_url(name))):
+            try:
+                items = fetch_listing(urlsplit(url), name)
+            except (OSError, HTTPException):
+                continue
+            for item in items:
+                key = ("".join(item["product_title"].split()), item["price"])
+                if not item["url"]:
+                    item["url"] = url
+                products.setdefault(key, item)
+        return list(products.values())
+    return fetch_listing(target, name)
+
+
+def fetch_listing(target, name):
     for _ in range(3):
         status, value = request_page(target, name)
         if status == 200:
@@ -232,16 +309,42 @@ def request_page(target, name):
         reader.feed(html)
         reader.close()
         reader.cards.extend(embedded_cards(target.hostname, html))
+        if target.hostname == "tw.buy.yahoo.com":
+            return 200, amart_products(name, reader.cards)
         return 200, [q for card in reader.cards if (q := parse(name, card))]
     finally:
         conn.close()
 
 
+AMART_FALLBACK = {"雞肉": "雞腿", "豬肉": "豬里肌", "牛肉": "牛腱", "魚肉": "鯛魚"}
+
+
+def amart_products(name, cards):
+    """Only accept explicitly labelled Amart listings from Yahoo Shopping."""
+    products = []
+    for title, price, stock, *links in cards:
+        marker = re.search(r"【愛買(?:冷凍|冷藏|常溫)?】\s*$", title)
+        if not marker or not links or not isinstance(links[0], str):
+            continue
+        try:
+            link = urlsplit(links[0])
+        except ValueError:
+            continue
+        if link.scheme != "https" or link.netloc != "tw.buy.yahoo.com" or not link.path.startswith("/gdsale/"):
+            continue
+        item = parse(name, (title[:marker.start()].strip(), price, stock, links[0]))
+        if item:
+            item["product_title"] = title
+            products.append(item)
+    return products
+
+
 _pool=ThreadPoolExecutor(max_workers=10,thread_name_prefix="m7-price")
 
 
-def compare(name):
-    jobs={_pool.submit(fetch,store,name):store for store in SITES}
+def compare(name, *, render_costco=True):
+    jobs={_pool.submit(fetch,store,name):store for store in SITES
+          if render_costco or store != "好市多"}
     done,pending=wait(jobs,timeout=20)
     for job in pending:
         job.cancel()

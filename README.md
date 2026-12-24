@@ -28,6 +28,25 @@ M6 使用專案專屬的 m6_markets 資料卷，重建 API 會保留快取。啟
 
 # FreshChef AI V1.3.5 Modern｜Batch 15 — RC1
 
+## M7 賣場即時比價
+
+M7 即時查詢全聯、聖德科斯、萬家福、好市多及愛買，實際可用性取決於外部網站、供貨與包裝資訊。愛買採用 Yahoo 購物中標示愛買的商品。
+
+### 本機安裝
+
+在專案根目錄使用 Python 3.12 和 uv。第一次安裝或更新 Playwright 後，請用執行 API 的同一個帳號安裝配套瀏覽器，再依原有流程啟動網站。
+
+```sh
+uv sync --locked --python 3.12
+uv run --locked python -m playwright install --no-shell chromium
+```
+
+Linux 若缺系統函式庫，請在安裝指令的字尾使用 `install --with-deps --no-shell chromium`。比價優先使用 Playwright 配套瀏覽器，也可使用已安裝的 Google Chrome。若設定了 `PLAYWRIGHT_BROWSERS_PATH`，安裝和啟動 API 時須使用相同的值。
+
+使用 Docker 時，請依既有環境設定重建 API 映像。完整環境執行 `docker compose -f compose.yaml -f compose.full.yaml up -d --build`，展示環境使用 `docker compose -f compose.demo.yaml up -d --build`。建置需要網路下載瀏覽器與 Linux 系統套件，映像以非 root 帳號測試瀏覽器能否啟動。
+
+登入後開啟「賣場比價」，輸入「雞肉」並選擇好市多。商品數量和價格取決於當下的公開頁面。若同時啟用 M6 大批量行情更新，可設定 `M6_SKIP_BROWSER_REFRESH=1`，讓 M7 即時查詢專用瀏覽器，M6 背景更新使用其餘來源。
+
 本機 W2 食材辨識測試請從 [W2 M2 啟動與驗收](docs/W2_M2_LOCAL_SETUP.md) 開始。該流程會使用獨立的 Docker 專案及資料庫。
 
 **V1.3.5 最終交付候選版**（不是已完成全部實機驗收的正式部署）。保留 Batch 01～14、原 60 項契約、29 張業務表、十二份原交接文件。新增候選驗收工具、隔離展示 Compose、使用及交付手冊與來源 SHA256 清單。V1.4.0 Agentic RAG 不在本批。

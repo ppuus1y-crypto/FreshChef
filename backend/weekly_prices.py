@@ -32,6 +32,10 @@ _log = logging.getLogger(__name__)
 
 def package(name, title):
     title = unicodedata.normalize("NFKC", title)
+    # Recheck cached offers too. Never substitute a broad poultry result for a cut.
+    chicken_cut = name in {"雞胸肉", "雞腿肉", "去骨雞腿肉", "雞腿"}
+    if chicken_cut and not shopping_live.matches_product(name, title):
+        return None
     # Exclude flavour mentions, except when the seasoning itself is the query.
     check = title.replace(name, "") if name in {"沙茶醬","味醂","冰糖","泡菜","五香豆干","韓式辣椒醬"} else title
     if EXCLUDE.search(check) or re.search("鰹魚露|辣豆瓣醬|麻辣沙茶|素食沙茶|甜點|鮮奶油|花生奶油|麵包|餡料|沖泡|酥皮|湯底|肉鬆", title):
@@ -50,10 +54,13 @@ def package(name, title):
         return None
     if name == "辣椒" and not re.search("履歷|有機|生鮮", title):
         return None
-    match = re.search(SPECIAL.get(name, re.escape(name)), title)
+    pattern = shopping_live.FRESH_GROUPS[name] if chicken_cut else SPECIAL.get(name, re.escape(name))
+    match = re.search(pattern, title)
     if not match:
         return None
     tail = title[match.end():].strip()
+    if chicken_cut:
+        tail = re.sub(r"去皮|帶皮|去骨|帶骨|無骨|切片|切塊|切丁|厚切|薄切", "", tail).strip()
     if name == "雞蛋":
         count = re.search(r"(\d+)\s*(?:顆|粒|入)", tail)
         if count and 1 <= int(count[1]) <= 60:
@@ -150,7 +157,8 @@ def _refresh_batch(folder, names):
         try:
             if name == "amis":
                 return refresh_report(folder)
-            data = shopping_live.compare(name)
+            # Local previews can reserve Chrome for interactive searches during bulk refresh.
+            data = shopping_live.compare(name, render_costco=os.getenv("M6_SKIP_BROWSER_REFRESH") != "1")
             if not list(normalized(name, data)):
                 return
             target = folder / (name+".json")
@@ -159,7 +167,7 @@ def _refresh_batch(folder, names):
             tmp.replace(target)
         except Exception:
             _log.exception("M6 refresh failed for %s", name)
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=2 if os.getenv("M6_SKIP_BROWSER_REFRESH") == "1" else 1) as pool:
         list(pool.map(update, names))
 
 

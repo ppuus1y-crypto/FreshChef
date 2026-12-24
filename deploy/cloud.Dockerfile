@@ -13,6 +13,10 @@ WORKDIR /app
 RUN groupadd --gid 10001 freshchef && useradd --uid 10001 --gid 10001 --no-create-home freshchef \
     && mkdir -p /app/instance/avatars && chown 10001:10001 /app/instance/avatars
 COPY --from=build /opt/venv /opt/venv
+ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright XDG_CACHE_HOME=/tmp/chrome-cache XDG_CONFIG_HOME=/tmp/chrome-config
+RUN python -m playwright install --with-deps --no-shell chromium \
+    && chmod -R a+rX /opt/ms-playwright \
+    && rm -rf /var/lib/apt/lists/*
 COPY backend/ backend/
 COPY alembic/ alembic/
 COPY alembic.ini ./
@@ -23,5 +27,6 @@ COPY deploy/docker_runtime.py deploy/
 COPY deploy/cloud_start.py deploy/
 COPY deploy/logging.json deploy/
 USER 10001:10001
+RUN python -c "from playwright.sync_api import sync_playwright; p=sync_playwright().start(); b=p.chromium.launch(channel='chromium'); print(b.version); b.close(); p.stop()"
 EXPOSE 8000
 CMD ["python", "deploy/cloud_start.py"]
