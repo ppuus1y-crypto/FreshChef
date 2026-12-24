@@ -238,7 +238,7 @@ backend/
 
 ### 2.5 仍存在的問題
 
-1. **`recipes/domain/rules.py` 約 440 行、`chat.py` 394 行仍是大檔**；`recipes` 與 `meal_planning` 已把純規則抽進 `domain/`、把推薦流程拆出 router，但沒有做聚合與 repository port（見 [backend-ddd-plan.md](backend-ddd-plan.md) §0.4）。
+1. **`recipes/domain/rules.py` 約 440 行、`chat.py` 394 行仍是大檔**；`recipes` 與 `meal_planning` 已把純規則抽進 `domain/`、把推薦流程拆出 router，並補上評價、料理紀錄、週菜單三個聚合與 repository port（見 [backend-ddd-plan.md](backend-ddd-plan.md) §0.4）。
 2. **`inventory/infrastructure/read_queries.py` 的 `pending_shopping_count`** 仍是對 `shopping_items` 的跨 context 原生 SQL（有 TODO）。
 3. **`identity` 與 `household` 互相 import 對方的 `api`**。
 4. **`ingredient_usage_logs` 沒有 ORM class**（`text()` 寫入）。
