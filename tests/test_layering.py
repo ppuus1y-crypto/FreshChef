@@ -104,3 +104,69 @@ def test_the_cross_context_rule_catches_violations():
         assert any("_probe_violation" in line for line in cross_context_imports())
     finally:
         bad.unlink()
+
+
+def context_dependencies():
+    """{context: {contexts it imports}} from every relative import inside the context packages."""
+    known = contexts()
+    graph = {name: set() for name in known}
+    for file in BACKEND.rglob("*.py"):
+        parts = file.relative_to(BACKEND).parts
+        if parts[0] not in known:
+            continue
+        package = list(parts[:-1])
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.level:
+                base = package[: len(package) - (node.level - 1)]
+                target = base + (node.module.split(".") if node.module else [])
+                if target and target[0] in known and target[0] != parts[0]:
+                    graph[parts[0]].add(target[0])
+    return graph
+
+
+def find_cycle(graph):
+    state, path = {}, []
+
+    def visit(node):
+        state[node] = 1
+        path.append(node)
+        for nxt in sorted(graph[node]):
+            if state.get(nxt) == 1:
+                return path[path.index(nxt):] + [nxt]
+            if nxt not in state:
+                found = visit(nxt)
+                if found:
+                    return found
+        state[node] = 2
+        path.pop()
+        return None
+
+    for name in sorted(graph):
+        if name not in state:
+            found = visit(name)
+            if found:
+                return found
+    return None
+
+
+def test_contexts_do_not_depend_on_each_other_in_a_cycle():
+    """A cycle means two contexts cannot change independently; break it with an event or a callback."""
+    assert find_cycle(context_dependencies()) is None, find_cycle(context_dependencies())
+
+
+def test_cycle_detector_finds_a_cycle():
+    assert find_cycle({"a": {"b"}, "b": {"c"}, "c": {"a"}}) == ["a", "b", "c", "a"]
+    assert find_cycle({"a": {"b"}, "b": set(), "c": {"b"}}) is None
+
+
+def test_import_linter_contracts_hold():
+    """The same architecture rules, enforced by import-linter (.importlinter) as a second, independent tool."""
+    import shutil
+    import subprocess
+    import sys
+    import pytest
+    exe = shutil.which("lint-imports", path=str(Path(sys.executable).parent))
+    if exe is None:
+        pytest.skip("import-linter is not installed")
+    result = subprocess.run([exe], cwd=BACKEND.parent, capture_output=True, text=True, encoding="utf-8")
+    assert result.returncode == 0, result.stdout[-2500:] + result.stderr[-500:]

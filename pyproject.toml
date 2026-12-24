@@ -20,7 +20,10 @@ dependencies = [
   "playwright==1.62.0",
 ]
 [dependency-groups]
-dev = ["pytest>=8,<10"]
+dev = [
+    "import-linter>=2.0,<3",
+    "pytest>=8,<10",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "backend/m2/tests"]

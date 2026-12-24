@@ -23,7 +23,7 @@
 | ADR-0007 | 後端 bounded context 分層（feature-sliced 加 DDD） | Accepted（已實作） |
 | ADR-0008 | v1.3.5 YAML 凍結加擴充 overlay | Accepted |
 | ADR-0009 | 過敏規則只會更嚴 | Accepted |
-| ADR-0010 | context 之間只經 `api.py` 溝通，以 AST 測試強制 | Accepted |
+| ADR-0010 | context 之間只經 `api.py` 溝通，以 AST 測試與 import-linter 強制 | Accepted |
 | ADR-0011 | 路由、OpenAPI 與 ORM snapshot 護欄 | Accepted |
 
 ### ADR-0001 基線 SQL 加手寫 Alembic
@@ -81,7 +81,7 @@
 - **後果**：寧可少推薦也不誤推；代價是有限制的家庭可選菜色較少。規則目前是字串包含加 regex，下一步改成資料檔，加上 table-driven 與 property test，保證每個過敏原至少命中一次。
 
 
-### ADR-0010 context 之間只經 `api.py` 溝通，以 AST 測試強制
+### ADR-0010 context 之間只經 `api.py` 溝通，以 AST 測試與 import-linter 強制
 
 - **背景**：拆成 context 後，若 A 直接 import B 的 `domain`、`infrastructure`、`models` 或 router，邊界很快就失效，回到 router 互相 import 的狀態。
 - **決策**：一個 context 只暴露一個 `api.py`（`food_knowledge`、`household`、`identity`、`inventory`、`pricing`、`recipes`、`shopping` 有），其他 context 只能 `from ..other import api` 或 `from ..other.api import X`。`tests/test_layering.py` 用 `ast` 掃描全部 `backend/` 檔案強制這條規則，同時強制：`kernel` 不 import 任何 context、`integrations` 只依賴 `kernel`、各 context 的 `domain/` 不 import `fastapi`、`sqlalchemy`、`pydantic` 等、根層只能有 `__init__.py`、`main.py`、`models.py`。另有一支探針測試故意寫入違規 import，確認規則本身抓得到。

@@ -8,6 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 import yaml
+from .identity import api as identity_api
+from .household import api as household_api
 from .identity.router import router as auth_router
 from .kernel.ratelimit import Limiter
 from .identity.avatar import router as avatar_router
@@ -42,6 +44,10 @@ async def lifespan(app):
         from .pricing.infrastructure.price_cache import live_prices
         live_prices()
     yield
+
+
+# Wiring between contexts lives here, the composition root: a new member gets empty family settings.
+identity_api.on_member_registered(household_api.create_default_settings)
 
 
 def create_app(*, m2_service=None):

@@ -9,6 +9,22 @@ from ..kernel.db import transaction
 from ..kernel.security import Claims, TTL, digest, key, now, unauthorized
 from .models import User, Admin, UserSession, AdminSession, AdminLog
 
+# Other contexts react to a new member (for example household creates the empty family settings). identity does
+# not know them: the composition root (main.py) subscribes, so identity never imports another context.
+_registered_callbacks = []
+
+
+def on_member_registered(callback):
+    """Subscribe ``callback(session, user_id)``; it runs inside the registration transaction. Idempotent."""
+    if callback not in _registered_callbacks:
+        _registered_callbacks.append(callback)
+
+
+def member_registered(session, user_id):
+    for callback in list(_registered_callbacks):
+        callback(session, user_id)
+
+
 ROLES={"user":(User,UserSession,"user_id"),"admin":(Admin,AdminSession,"admin_id")}
 
 

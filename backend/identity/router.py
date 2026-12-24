@@ -13,10 +13,9 @@ from ..kernel.ratelimit import Limiter, rate  # noqa: F401  (re-exported for old
 from ..kernel.db import transaction
 from ..kernel.security import invalid, unauthorized, now, digest, require, Claims
 from ..integrations.mail.smtp import smtp_config, send_reset
-from ..household import api as household
 from .models import User, Admin, UserSession, PasswordReset, AdminLog
 from .schemas import Register, Login, ForgotPassword, ResetPassword, UserUpdate, ChangePassword, AdminLogin
-from .service import audit, authorized, issue, user_data  # noqa: F401  (user_data re-exported)
+from .service import audit, authorized, issue, member_registered, user_data  # noqa: F401  (user_data re-exported)
 
 router=APIRouter(prefix="/api/v1")
 DUMMY_HASH=generate_password_hash(secrets.token_hex(32))
@@ -33,7 +32,7 @@ def register(data:Register):
             user=User(email=data.email,password_hash=generate_password_hash(data.password),display_name=data.display_name)
             session.add(user)
             session.flush()
-            household.create_default_settings(session,user.id)
+            member_registered(session,user.id)
             result=user_data(user)
     except IntegrityError as exc:
         if getattr(exc.orig,"sqlstate",None)=="23505":
