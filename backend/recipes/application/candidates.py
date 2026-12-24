@@ -1,10 +1,10 @@
 """Which recipes can be offered right now: stock, catalog rows, restrictions, taste, and the picks that survive."""
-from sqlalchemy import select
 from ...kernel.errors import fail
 from ...kernel.security import invalid
 from ...inventory import api as inventory
 from ...household import api as household
-from ..infrastructure.models import (Recommendation, Recipe, RecipeIngredient, RecipeStep, RecipeKitchenware, RecipeCatalog)
+from ..domain.recipe import IngredientLine, Recommendation, SavedRecipe
+from ..infrastructure.repositories import SqlCatalogRepository, SqlRecipeRepository
 from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)
 from ..domain.rules import rank_recipes, missing_ingredients, usable_tools, kitchenware_note, rank_group, by_group, spread, TO_TASTE, catalog_note
 from ..application.validation import catalog_recipes
@@ -14,7 +14,7 @@ from ..domain.taste import dish_key
 from ..application.chat import chooser, prefer, hit, Wish
 from ..application.translate import FAILED_NOTE
 from ...food_knowledge.api import canonical
-from ..infrastructure.rating_store import rating_for, key_for
+from ..infrastructure.rating_store import rating_for
 
 
 def stock_pool(s,uid,today):
@@ -45,17 +45,13 @@ def snapshot(s,uid,data,today):
 INGREDIENT_COLUMNS=("ingredient_id","name","quantity","unit","available")   # 其他鍵（substitute）只在理由用
 
 def save_recipe(s,uid,rec_id,recipe):
-    row=Recipe(user_id=uid,recommendation_id=rec_id,base_servings=recipe.get("base_servings"),preference_key=recipe.get("preference_key"),
-        preference_features=recipe.get("preference_features"),**{k:recipe[k] for k in
-        ("title","image_url","servings","minutes","difficulty","warnings")})
-    s.add(row);s.flush()
-    s.add_all([RecipeIngredient(user_id=uid,recipe_id=row.id,**{k:i[k] for k in INGREDIENT_COLUMNS})
-               for i in recipe["ingredients"]])
-    s.add_all([RecipeStep(recipe_id=row.id,step_no=n,instruction=t) for n,t in enumerate(recipe["steps"],1)])
-    s.add_all([RecipeKitchenware(recipe_id=row.id,kitchenware_id=i) for i in recipe["tool_ids"]])
-    s.flush()
+    lines=[IngredientLine(i["name"],i["quantity"],i["unit"],i["available"],i.get("ingredient_id")) for i in recipe["ingredients"]]
+    saved=SqlRecipeRepository(s).add(SavedRecipe(uid,recipe["title"],recipe["servings"],recipe["difficulty"],lines,
+        list(recipe["steps"]),list(recipe["tool_ids"]),image_url=recipe["image_url"],base_servings=recipe.get("base_servings"),
+        minutes=recipe["minutes"],warnings=recipe["warnings"],preference_key=recipe.get("preference_key"),
+        preference_features=recipe.get("preference_features"),recommendation_id=rec_id))
     # 與 GET /recipes/{id} 共用 details()，確保推薦與詳細回應欄位一致（含 missing_kitchenware）。
-    return details(s,row)
+    return details(s,saved)
 
 # 先由程式挑出的候選數量下限；再交給 LLM 從中選 count 道。要的道數多時，候選至少比道數多 5 道，AI 才有得選。
 CANDIDATE_LIMIT=12
@@ -75,7 +71,7 @@ def catalog_row(r):
                 {"note":catalog_note(r.source,r.source_license,r.tags)})}
 
 def catalog_rows(s):
-    return [catalog_row(r) for r in s.scalars(select(RecipeCatalog).order_by(RecipeCatalog.id))]
+    return [catalog_row(r) for r in SqlCatalogRepository(s).all()]
 
 
 def candidates_for(s,uid,data,today,external_rows,wish=None,reader=None,pad=True,lead=(),avoid=()):
@@ -214,22 +210,19 @@ def refresh(picks,fresh,left,count=0):
 def details(s,row):
     # 「適量」保存原始數字，但回應 quantity 為 null，畫面只顯示「適量」。
     ingredients=[{"ingredient_id":r.ingredient_id,"name":r.name,"quantity":None if r.unit==TO_TASTE else float(r.quantity),
-                  "unit":r.unit,"available":r.available}
-                 for r in s.scalars(select(RecipeIngredient).where(RecipeIngredient.user_id==row.user_id,
-                    RecipeIngredient.recipe_id==row.id).order_by(RecipeIngredient.id))]
-    steps=list(s.scalars(select(RecipeStep.instruction).where(RecipeStep.recipe_id==row.id).order_by(RecipeStep.step_no)))
-    tool_rows=household.tool_names(s,s.scalars(select(RecipeKitchenware.kitchenware_id).where(RecipeKitchenware.recipe_id==row.id)))
-    owned=household.owned_tool_ids(s,row.user_id)
+                  "unit":r.unit,"available":r.available} for r in row.ingredients]
+    tool_rows=household.tool_names(s,row.tool_ids)
+    owned=household.owned_tool_ids(s,row.owner_id)
     # 可用廚具＝擁有且在推薦時勾選（沒勾選＝擁有的全部）；推薦與詳細都用推薦當時的勾選，結果一致。
-    request=s.scalar(select(Recommendation.request_json).where(Recommendation.id==row.recommendation_id)) if row.recommendation_id else None
+    request=SqlRecipeRepository(s).request_of(row.recommendation_id) if row.recommendation_id else None
     usable=usable_tools(owned,(request or {}).get("kitchenware_ids"))
     tools=[name for _,name in tool_rows]
     missing_tools=[name for ident,name in tool_rows if ident not in usable]
     out={k:getattr(row,k) for k in ("id","title","image_url","servings","base_servings","difficulty")}
     if row.minutes is not None: out["minutes"]=row.minutes
-    key=key_for(row)
-    rating=rating_for(s,row.user_id,key)
-    return {**out,"preference_key":key,"rating":rating.stars if rating else None,"missing_ingredients":missing_ingredients(ingredients),"ingredients":ingredients,"steps":steps,"required_kitchenware":tools,
+    key=row.key
+    rating=rating_for(s,row.owner_id,key)
+    return {**out,"preference_key":key,"rating":rating.stars if rating else None,"missing_ingredients":missing_ingredients(ingredients),"ingredients":ingredients,"steps":list(row.steps),"required_kitchenware":tools,
             "missing_kitchenware":missing_tools,"warnings":row.warnings or []}
 
 # 固定路由必須先於 /recipes/{id}。
@@ -263,13 +256,10 @@ def finish(valid,data,foods,owned_tool_ids,today,prefer=None,prefs=None):
     return unique[:data["count"]]
 
 def store_rows(s,uid,data,model,version,final):
-    rec=Recommendation(user_id=uid,request_json={k:v for k,v in data.items() if k not in ("exclude_titles","diets")},model=model,prompt_version=version,
-                       status="success" if final else "empty")
-    s.add(rec);s.flush()
+    rec=SqlRecipeRepository(s).add_recommendation(Recommendation.of(uid,data,model,version,final))
     return [save_recipe(s,uid,rec.id,r) for r in final]
 
 def owned_recipe(s,uid,ident,lock=False):
-    q=select(Recipe).where(Recipe.id==ident,Recipe.user_id==uid)
-    r=s.scalar(q.with_for_update() if lock else q)
+    r=SqlRecipeRepository(s).get(uid,ident,lock=lock)
     if r is None: fail(404,"NOT_FOUND","食譜不存在或不可存取")
     return r

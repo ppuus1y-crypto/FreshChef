@@ -1,7 +1,5 @@
 """FastAPI + SQLAlchemy ORM：會員及管理者身分模組，沿用原 13 支契約。"""
-import logging, os, secrets, time
-from collections import OrderedDict, deque
-from threading import Lock
+import logging, secrets
 from datetime import timedelta
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select, update
