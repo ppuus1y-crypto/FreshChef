@@ -2,7 +2,7 @@
 from sqlalchemy import select
 from ..food_knowledge.api import canonical
 from .infrastructure.models import Recipe, RecipeCatalog, RecipeIngredient, RecipeRating
-from .interface.router import catalog_rows, owned_recipe, save_recipe, snapshot  # noqa: F401
+from .application.candidates import catalog_rows, owned_recipe, save_recipe, snapshot  # noqa: F401
 
 
 def missing_ingredients(session, owner_id, recipe_id):

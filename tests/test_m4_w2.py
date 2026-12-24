@@ -14,7 +14,7 @@ from backend.recipes.application.chat import Wish, chooser, hit, parse, prefer, 
 from backend.recipes.domain.rules import conflict, missing_ingredients, rank_group, rank_recipes
 from backend.recipes.application.validation import catalog_recipes
 from backend.recipes.interface.schemas import RecipeRequest
-from backend.recipes.interface.router import candidate_limit,finish,preference_state,refresh
+from backend.recipes.application.candidates import candidate_limit, finish, preference_state, refresh
 from tests.test_llm_recommend import FakeLLM
 
 TODAY=date(2026,12,22)

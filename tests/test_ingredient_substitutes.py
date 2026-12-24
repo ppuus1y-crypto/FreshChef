@@ -4,7 +4,7 @@ from backend.food_knowledge.domain.synonyms import same_food, substitute, substi
 from backend.recipes.domain.rules import conflict
 from backend.recipes.application.validation import catalog_recipes
 from backend.recipes.application.chat import asked_stock
-from backend.recipes.interface.router import priority_ids
+from backend.recipes.application.candidates import priority_ids
 from backend.recipes.application.rerank import rule_reason
 
 DATA={"servings":2,"exclude_dislikes":True,"allow_missing":True,"difficulty":"all"}

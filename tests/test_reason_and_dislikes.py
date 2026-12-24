@@ -8,7 +8,7 @@ from datetime import date,timedelta
 from backend.food_knowledge.domain.health import assess
 from backend.recipes.application.rerank import choose, rule_reason, validate_picks, SYSTEM, PROMPT_VERSION
 from backend.recipes.infrastructure.mealdb_source import meal_to_row, zh_name
-from backend.recipes.interface.router import refresh,use_external,ranked_by
+from backend.recipes.application.candidates import refresh, use_external, ranked_by
 from backend.recipes.application.rerank import RULE_MODEL
 from tests.test_llm_recommend import FakeLLM,recipe,DATA
 

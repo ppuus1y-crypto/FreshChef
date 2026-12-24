@@ -1009,7 +1009,7 @@ classDiagram
 | `ChatRequest` | `recipes/interface/schemas.py` | 請求（繼承 `RecipeRequest`） | `recipes/interface/router.py` 對話端點 |
 | `CompleteRecipe`、`Consumption` | `recipes/interface/schemas.py` | 請求 | `recipes/interface/router.py` 完成料理 |
 | `RecipeRatingInput` | `recipes/interface/schemas.py` | 請求 | `recipes/interface/router.py`、`meal_planning/interface/router.py`（兩處共用） |
-| `Candidate`、`CandidateIngredient` | `recipes/interface/schemas.py` | 驗證 LLM 或外部來源的食譜 | `recipes/application/rules.py` 內部呼叫 `Candidate.model_validate` |
+| `Candidate`、`CandidateIngredient` | `recipes/interface/schemas.py` | 驗證 LLM 或外部來源的食譜 | `recipes/domain/rules.py` 內部呼叫 `Candidate.model_validate` |
 | `LLMPicks`、`Pick` | `recipes/application/rerank.py` | 驗證 LLM 重排結果（`extra="forbid"`） | `recipes/application/rerank.py` |
 | `Wish` | `recipes/application/chat.py` | 驗證 LLM 解析對話的結果；同時以 `model_json_schema()` 當 Ollama 的輸出格式 | `recipes/application/chat.py` |
 | `Translation` | `recipes/application/translate.py` | 驗證 LLM 翻譯結果 | `recipes/application/translate.py` |
@@ -1639,7 +1639,7 @@ flowchart LR
 | `interface` | `application`、`infrastructure`、`kernel` | |
 | `api.py` | 自己的任何層 | |
 
-務實分層的 context（`recipes`、`meal_planning`、`pricing`、`intake`）沒有這麼嚴格的方向：規則放在 `application/`（因為依賴 pydantic 或其他 context），`interface` 與 `application` 之間有彼此 import（例如 `recipes/application/rules.py` 匯入 `recipes/interface/schemas.py` 的 `Candidate`）。
+務實分層的 context（`recipes`、`meal_planning`、`pricing`、`intake`）沒有這麼嚴格的方向：規則放在 `application/`（因為依賴 pydantic 或其他 context），`interface` 與 `application` 之間有彼此 import（例如 `recipes/domain/rules.py` 匯入 `recipes/interface/schemas.py` 的 `Candidate`）。
 
 ### 5.3 `m2/` 套件內部
 
@@ -1668,7 +1668,7 @@ flowchart LR
 
 | 項目 | 位置 | 說明 |
 |---|---|---|
-| `recipes.application.rules` -> `.preferences` | `recipes/application/rules.py:303`（函式內） | 延遲 import |
+| `recipes.application.rules` -> `.preferences` | `recipes/domain/rules.py:303`（函式內） | 延遲 import |
 | `recipes.application.preferences` -> `infrastructure.rating_store` | `recipes/application/preferences.py:134`（函式內） | 延遲 import |
 | `inventory` 直接查 `shopping_items` | `inventory/infrastructure/read_queries.py` 的 `pending_shopping_count` | 原生 SQL，不經 `shopping.api`（有 TODO）；`shopping` 又依賴 `inventory.api`，要先決定誰組裝 |
 | `main.py` 的函式內 import | `main.py` 的 `lifespan`（`M6_WARM_CACHE` 時）匯入 `pricing.infrastructure.price_cache.live_prices` | 根層檔案直接碰 infrastructure |
@@ -2098,7 +2098,7 @@ flowchart TB
 
 ### 7.3 分層與依賴
 
-- 只有 `inventory` 有完整的 domain / application / infrastructure / interface；`recipes`、`meal_planning`、`pricing`、`intake` 是務實分層，其餘 6 個 context 與 `kernel` 平鋪。`recipes/interface/router.py`（611 行）仍同時含 HTTP 處理、SQLAlchemy 查詢與商業邏輯。
+- 只有 `inventory` 有完整的 domain / application / infrastructure / interface；`recipes`、`meal_planning`、`pricing`、`intake` 是務實分層，其餘 6 個 context 與 `kernel` 平鋪。`recipes/interface/router.py` 已縮到約 300 行，只剩 HTTP 處理與少量查詢；商業邏輯在 `recipes/application/{candidates,recommend}.py` 與 `recipes/domain/`。
 - `meal_planning/interface/draft_router.py` 的 `router = APIRouter()` 沒有 prefix，掛入 `meal_planning/interface/router.py`（`prefix="/api/v1"`）時才有路徑；與其他 router 不一致。
 - `kernel/security.py` 重新匯出 `APIError` 與 `fail`，`identity/router.py` 重新匯出 `Limiter`、`rate`（皆以 `# noqa: F401` 標註為「給舊呼叫者」）。
 - `ok()` 在 `kernel/envelope.py` 與 `ops/router.py` 各定義一份。

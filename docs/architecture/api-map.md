@@ -27,8 +27,8 @@
        驗 JWT (HS256, iss=freshchef-api, aud=freshchef-<role>)，role 不符回 403 FORBIDDEN，缺憑證回 401
   -> with authorized(claims) as (session, row, active):   (identity/service.py:25，其他 context 經 identity/api.py 取得)
        開 kernel/db.py: transaction()，SELECT ... FOR UPDATE 鎖定本人 users/admins 列，再核對 *_sessions.token_hash 未撤銷且未過期
-  -> 該 context 的 application / domain 函式 (inventory/application/use_cases.py、recipes/application/rules.py、
-       meal_planning/application/planner.py、shopping/rules.py、notifications/rules.py ...)，需要外部服務時走 integrations/ 或 pricing/infrastructure/
+  -> 該 context 的 application / domain 函式 (inventory/application/use_cases.py、recipes/domain/rules.py、
+       meal_planning/domain/planner.py、shopping/rules.py、notifications/rules.py ...)，需要外部服務時走 integrations/ 或 pricing/infrastructure/
   -> 各 context 的 models.py / infrastructure/models.py (SQLAlchemy ORM；少數 raw SQL)，由 backend/models.py 統一登記 -> PostgreSQL
 ```
 
@@ -176,14 +176,14 @@ Router 只做授權、驗證與包裝回應，其餘分層：`application/use_ca
 
 | Method | Path | operation_id | Handler | 主要 helper | DB 表 | 權限 | 前端 |
 |---|---|---|---|---|---|---|---|
-| POST | /recipes/recommendations | post_recipes_recommendations | recipes/interface/router.py:228 recommend | `request_data`、`general_external`、`run`、`rerank.choose`、`rules.rank_recipes`、`food_knowledge.api.diets`、`save_web_recipes` | ingredients, kitchenware_catalog, user_kitchenware, family_members, member_food_restrictions, recipe_catalog, recipe_ratings；寫 recipe_recommendations, recipes, recipe_ingredients, recipe_steps, recipe_kitchenware | 會員 | recipes.ts:295 setup 表單、recipes.ts:365 more（「換一批」，用 `last.path`） |
-| POST | /recipes/chat | post_recipes_chat | recipes/interface/router.py:301 chat | `chat.parse/rule_wish/chooser`、`chat_settings.settings/describe`、`diets.resolve`、`run`；解析失敗退回規則 | 同上 | 會員 | recipes.ts:263 send |
-| GET | /recipe-catalog | get_recipe_catalog | recipes/interface/router.py:491 catalog | `rating_store.profile_for`、`preferences.catalog_key`；query: cuisine/limit/offset/q | recipe_catalog, recipe_ratings | 會員 | recipes.ts:332 catalog（#8/catalog） |
-| PUT | /recipe-catalog/{id}/rating | put_recipe_catalog_rating | recipes/interface/router.py:513 rate_catalog | 首次評價先 `save_recipe` 建快照，再 `rating_store.save_rating` | recipe_catalog, recipes*, recipe_ratings | 會員 | ratings.ts:34（`ratingWidget`，recipes.ts:328、meal_plans.ts:116） |
-| GET | /recipes/history | get_recipes_history | recipes/interface/router.py:555 history | `details`；評價與已完成紀錄合併為料理日記 | recipe_ratings, recipes*, cooking_history | 會員 | recipes.ts:435 history（#21） |
-| PUT | /recipes/{id}/rating | put_recipe_rating | recipes/interface/router.py:572 rate_recipe | `save_rating` | recipes*, recipe_ratings | 會員 | ratings.ts:34（recipes.ts:357、383） |
-| GET | /recipes/{id} | get_recipes_id | recipes/interface/router.py:578 detail | `details`（含 `missing_kitchenware`、`preference_key`） | recipes, recipe_ingredients, recipe_steps, recipe_kitchenware, recipe_recommendations | 會員 | recipes.ts:376 detail、recipes.ts:396 finish |
-| POST | /recipes/{id}/complete | post_recipes_id_complete | recipes/interface/router.py:582 complete | `rules.completion_hash`（`request_id` 冪等，內容不同回 409）、`rules.conflict`（過敏檢查）、`inventory.api.lock_batch` 與 `record_cooking_use`（改庫存狀態並寫 `ingredient_usage_logs`）、`inventory.api.present` | cooking_history, ingredients, ingredient_usage_logs | 會員 | recipes.ts:407 finish |
+| POST | /recipes/recommendations | post_recipes_recommendations | recipes/interface/router.py recommend | `request_data`、`general_external`、`run`、`rerank.choose`、`rules.rank_recipes`、`food_knowledge.api.diets`、`save_web_recipes` | ingredients, kitchenware_catalog, user_kitchenware, family_members, member_food_restrictions, recipe_catalog, recipe_ratings；寫 recipe_recommendations, recipes, recipe_ingredients, recipe_steps, recipe_kitchenware | 會員 | recipes.ts:295 setup 表單、recipes.ts:365 more（「換一批」，用 `last.path`） |
+| POST | /recipes/chat | post_recipes_chat | recipes/interface/router.py chat | `chat.parse/rule_wish/chooser`、`chat_settings.settings/describe`、`diets.resolve`、`run`；解析失敗退回規則 | 同上 | 會員 | recipes.ts:263 send |
+| GET | /recipe-catalog | get_recipe_catalog | recipes/interface/router.py catalog | `rating_store.profile_for`、`preferences.catalog_key`；query: cuisine/limit/offset/q | recipe_catalog, recipe_ratings | 會員 | recipes.ts:332 catalog（#8/catalog） |
+| PUT | /recipe-catalog/{id}/rating | put_recipe_catalog_rating | recipes/interface/router.py rate_catalog | 首次評價先 `save_recipe` 建快照，再 `rating_store.save_rating` | recipe_catalog, recipes*, recipe_ratings | 會員 | ratings.ts:34（`ratingWidget`，recipes.ts:328、meal_plans.ts:116） |
+| GET | /recipes/history | get_recipes_history | recipes/interface/router.py history | `details`；評價與已完成紀錄合併為料理日記 | recipe_ratings, recipes*, cooking_history | 會員 | recipes.ts:435 history（#21） |
+| PUT | /recipes/{id}/rating | put_recipe_rating | recipes/interface/router.py rate_recipe | `save_rating` | recipes*, recipe_ratings | 會員 | ratings.ts:34（recipes.ts:357、383） |
+| GET | /recipes/{id} | get_recipes_id | recipes/interface/router.py detail | `details`（含 `missing_kitchenware`、`preference_key`） | recipes, recipe_ingredients, recipe_steps, recipe_kitchenware, recipe_recommendations | 會員 | recipes.ts:376 detail、recipes.ts:396 finish |
+| POST | /recipes/{id}/complete | post_recipes_id_complete | recipes/interface/router.py complete | `rules.completion_hash`（`request_id` 冪等，內容不同回 409）、`rules.conflict`（過敏檢查）、`inventory.api.lock_batch` 與 `record_cooking_use`（改庫存狀態並寫 `ingredient_usage_logs`）、`inventory.api.present` | cooking_history, ingredients, ingredient_usage_logs | 會員 | recipes.ts:407 finish |
 
 ### 2.9 週菜單（`backend/meal_planning/interface/router.py` 5 支 + `backend/meal_planning/interface/draft_router.py` 5 支）
 
@@ -329,11 +329,11 @@ Router 只做授權、驗證與包裝回應，其餘分層：`application/use_ca
 
 ### 4.3 改推薦排序
 
-1. 規則排序：`backend/recipes/application/rules.py`（`rank_recipes` :410、`rank_group` :400、`spread` :429、`catalog_recipes` :297 的候選過濾）。
+1. 規則排序：`backend/recipes/domain/rules.py`（`rank_recipes` :410、`rank_group` :400、`spread` :429、`catalog_recipes` :297 的候選過濾）。
 2. 偏好加權：`backend/recipes/application/preferences.py`（`PreferenceProfile` :79、`annotate` :100）與 `backend/recipes/infrastructure/rating_store.py`（評價讀寫）。
 3. LLM 重排與理由：`backend/recipes/application/rerank.py`（`choose` :95、`build_context` :62、`rule_reason` :44）；提示詞版本 `PROMPT_VERSION`（:18）要一併更新；模型選擇在 `backend/integrations/llm/client.py`（`get_llm_client` :187）。
 4. 候選池與外部補食譜：`backend/recipes/interface/router.py: candidates_for`（:95）、`CANDIDATE_LIMIT`（:75）、`finish`（:451）；對話式推薦另看 `backend/recipes/application/chat.py`、`chat_settings.py`。
-5. 週菜單的排序獨立：`backend/meal_planning/application/planner.py: build_plan`（:92）、`search.py: weekly_paths`（:54）、`backend/meal_planning/interface/draft_router.py: arrange`（:70）。
+5. 週菜單的排序獨立：`backend/meal_planning/domain/planner.py: build_plan`（:92）、`search.py: weekly_paths`（:54）、`backend/meal_planning/interface/draft_router.py: arrange`（:70）。
 6. 測試：`tests/test_catalog_recommend.py`、`test_llm_recommend.py`、`test_recipe_preferences.py`、`test_pg_recipes.py`。前端通常不用動（回傳欄位不變時）。
 
 ### 4.4 換報價來源

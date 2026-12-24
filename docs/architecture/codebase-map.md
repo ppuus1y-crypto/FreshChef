@@ -238,7 +238,7 @@ backend/
 
 ### 2.5 仍存在的問題
 
-1. **`recipes/interface/router.py` 611 行**、`recipes/application/rules.py` 443 行、`chat.py` 394 行仍是大檔；`recipes` 與 `meal_planning` 還沒有戰術 DDD（見 [backend-ddd-plan.md](backend-ddd-plan.md) §0.4）。
+1. **`recipes/domain/rules.py` 約 440 行、`chat.py` 394 行仍是大檔**；`recipes` 與 `meal_planning` 已把純規則抽進 `domain/`、把推薦流程拆出 router，但沒有做聚合與 repository port（見 [backend-ddd-plan.md](backend-ddd-plan.md) §0.4）。
 2. **`inventory/infrastructure/read_queries.py` 的 `pending_shopping_count`** 仍是對 `shopping_items` 的跨 context 原生 SQL（有 TODO）。
 3. **`identity` 與 `household` 互相 import 對方的 `api`**。
 4. **`ingredient_usage_logs` 沒有 ORM class**（`text()` 寫入）。
@@ -286,7 +286,7 @@ backend 15 個步驟（0-14）的逐步結果、commit、與規劃的差異、�
 | `recognition`、`recognition_rules`、`recognition_categories`、`recognition_quota`、`m2_host` | `intake/interface/router.py`、`intake/infrastructure/{image_rules,category_projection,quota,m2_acl}.py` | `m2_host` 變成 ACL |
 | `recipes`、`recipe_rules`、`recipe_schemas`、`recipe_chat`、`chat_settings`、`preferences`、`llm_rerank`、`recipe_translate` | `recipes/interface/{router,schemas}.py`、`recipes/application/{rules,chat,chat_settings,preferences,rerank,translate}.py` | 規則放 `application/`，因為依賴 pydantic 與其他 context |
 | `rating_store`、`recipe_library`、`recipe_sources`、`web_recipes` | `recipes/infrastructure/{rating_store,library,mealdb_source,web_recipes}.py` | |
-| `meal_plans`、`weekly`、`meal_plan_rules`、`meal_plan_schemas` | `meal_planning/interface/{router,draft_router,schemas}.py`、`meal_planning/application/planner.py` | |
+| `meal_plans`、`weekly`、`meal_plan_rules`、`meal_plan_schemas` | `meal_planning/interface/{router,draft_router,schemas}.py`、`meal_planning/domain/planner.py` | |
 | `weekly_catalog`、`weekly_stock`、`weekly_search`、`weekly_preferences` | `meal_planning/application/{catalog,stock,search,preferences}.py` | |
 | `shopping`、`shopping_actions`、`shopping_schemas` | `shopping/{router,actions,schemas}.py` | |
 | `prices`、`price_schemas`、`price_admin_rules`、`verified_price_rules`、`shopping_rules` | `pricing/interface/{router,schemas}.py`、`pricing/domain/{admin_rules,verified_import,quotes}.py` | `shopping_rules` 的報價選取成為 `pricing/domain/quotes.py` |

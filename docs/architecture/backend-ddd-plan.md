@@ -64,8 +64,7 @@
 
 ### 0.4 還沒做的事
 
-1. **`recipes` 與 `meal_planning` 的戰術 DDD 深化**：目前只是依層搬進資料夾，聚合、port、mapper、用例拆分都沒有做；`recipes/interface/router.py` 仍有 611 行。動手前要看試點的成本結論（§5.5：mapper 在多表 context 不會這麼便宜）。
-   後續進度：`meal_planning` 已把真正純的規則抽進 `domain/`（`measures`：單位換算與份量估計、`allocation`：庫存分配、`search`：排程搜尋與評分）；`planner` 仍留在 `application/`，因為它要用 `recipes.api` 與 `pricing.api`，要放進 domain 得先設計 port。
+1. **`recipes` 與 `meal_planning` 的戰術 DDD 深化（已完成務實版）**：`meal_planning/domain/` 含 `planner`（七餐規劃與計價，跨領域規則經 `ports.PlanningRules` 注入，真實實作在 `application/planning_rules.py`）、`catalog_options`、`taste`、`measures`、`allocation`、`search`；`application/planner.py` 只是綁定預設規則的薄包裝。`recipes/domain/` 含 `rules`（排序、忌口與過敏判斷、份量換算）、`taste`（偏好與星等計分）、`chat_settings`；依賴 pydantic 的 `validate_candidate`、`catalog_recipes` 在 `application/validation.py`；`interface/router.py` 只剩路由（約 300 行），推薦候選與一次推薦流程拆到 `application/candidates.py`、`application/recommend.py`。尚未做的是聚合與 repository port：`recipes` 的資料表多，試點結論（§5.5）是 mapper 在多表 context 成本偏高，所以刻意不做。
 2. **`inventory` 的跨 context 原生 SQL**：`inventory/infrastructure/read_queries.py` 的 `pending_shopping_count` 仍直接查 `shopping_items`（程式內有 TODO）。`shopping.api` 已存在，但 `shopping` 依賴 `inventory.api`，讓 `inventory` 反向 import 會形成 context 層級的環；要先決定改由呼叫端組裝，或抽出讀取 port。
 3. **`IngredientUsageLog` 仍沒有 ORM class**：`ingredient_usage_logs` 由 `SqlStockBatchRepository.save` 以 `text()` 寫入，所以 ORM 是 32 張表、DB 是 33 張。
 4. ~~`identity` 與 `household` 互相 import 對方的 `api`~~ **已解決**：註冊時 identity 不再呼叫 household，改成 `identity.api.on_member_registered` 訂閱點，由組裝點 `main.py` 接上 `household.api.create_default_settings`；`tests/test_layering.py::test_contexts_do_not_depend_on_each_other_in_a_cycle` 會擋住任何新的 context 循環。

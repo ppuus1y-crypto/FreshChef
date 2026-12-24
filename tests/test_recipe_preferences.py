@@ -6,7 +6,7 @@ from pydantic import ValidationError
 from backend.recipes.domain.taste import PreferenceProfile, catalog_key, legacy_key, features, annotate
 from backend.recipes.interface.schemas import RecipeRatingInput
 from backend.recipes.application.validation import catalog_recipes
-from backend.recipes.interface.router import finish
+from backend.recipes.application.candidates import finish
 from backend.recipes.application.rerank import choose
 from backend.meal_planning.application.planner import build_plan, NoFeasiblePlan, POOL
 from scripts.import_freshchef_catalog import read_catalog
@@ -95,7 +95,7 @@ def test_unpriced_preview_uses_actual_catalog_and_profile():
 
 def test_m4_real_preference_reader_respects_switch_and_identity(monkeypatch):
     from backend.recipes.application.preferences import get_preference_reader
-    from backend.recipes.interface.router import preferences_for
+    from backend.recipes.application.candidates import preferences_for
     from backend.recipes.infrastructure import rating_store
     profile=PreferenceProfile([("high",5,["food:番茄","cuisine:義式"]),
                                ("low",1,["food:牛肉"])])
