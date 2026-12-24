@@ -28,6 +28,7 @@
 
 | 文件 | 內容 |
 |---|---|
+| [backend-ddd-plan.md](backend-ddd-plan.md) | backend 的標準 DDD 重整規劃（提案，未執行）：Context Map、版型評估、試點、新舊對照、遷移計畫 |
 | [review-2026-12-24.md](review-2026-12-24.md) | 當時的 code review 與重整規劃（歷史快照，開頭有更正說明） |
 | [frontend.md](frontend.md) | 前端頁面與串接（Batch 09 時期，部分內容已過時，以 data-flow.md 為準） |
 | [../product/PRD.md](../product/PRD.md) | 產品需求 |

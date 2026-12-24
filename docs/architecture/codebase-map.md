@@ -259,6 +259,8 @@ Role 欄：router = 含 `APIRouter` 且直接碰 DB；rules = 純函式（不 im
 
 ## 3. backend/ 提案目標結構
 
+> **已被取代**：本節的後端目標結構（feature-sliced）由 [backend-ddd-plan.md](backend-ddd-plan.md) 取代；§3.3 的逐檔風險備註與 §3.4 的 shim 規則仍可參考，但目標路徑以新文件為準。
+
 ### 3.1 與 review §5 的差異
 
 | 項目 | review §5（舊） | 本文（對照現況） |
