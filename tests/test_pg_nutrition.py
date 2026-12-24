@@ -17,7 +17,7 @@ def test_import_and_search(monkeypatch):
     tag=secrets.token_hex(8);pw=secrets.token_urlsafe(18);email=f"nutrition-{tag}@example.invalid"
     source="https://example.invalid/test-nutrition/"+tag
     other=source+"/other"
-    monkeypatch.setattr("backend.nutrition.SOURCE",source)
+    monkeypatch.setattr("backend.nutrition.router.SOURCE",source)
     monkeypatch.setattr("scripts.import_nutrition.SOURCE",source)
     client=TestClient(create_app())
     def row(id,name,aliases=""):

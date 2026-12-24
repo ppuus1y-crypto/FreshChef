@@ -140,22 +140,6 @@ class ShoppingItem(Base):
 
 
 # Batch 06：營養來源與週晚餐快照，沿用 Alembic 0001。
-class FoodNutrition(Base):
-    __tablename__="food_nutrition"
-    id: Mapped[str]=mapped_column(String(100),primary_key=True)
-    name: Mapped[str]=mapped_column(String(200))
-    aliases: Mapped[str]=mapped_column(Text)
-    description: Mapped[str]=mapped_column(Text)
-    energy: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    protein: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    carbs: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    fat: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    sugar: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    sodium: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    fiber: Mapped[Decimal|None]=mapped_column(Numeric(14,6))
-    source_url: Mapped[str]=mapped_column(String(1000))
-    source_version: Mapped[str]=mapped_column(String(100))
-    imported_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 
 # M2 cost guard: one row per member per Taipei day, incremented before each Gemini call.
@@ -169,6 +153,6 @@ from .inventory.infrastructure.models import Ingredient, IngredientCategory  # n
 from .intake.infrastructure.models import OCRRecord, GeminiUsage  # noqa: F401,E402
 from .meal_planning.infrastructure.models import WeeklyMealPlan, WeeklyMealDay  # noqa: F401,E402
 from .pricing.infrastructure.models import PriceComparison  # noqa: F401,E402
+from .nutrition.models import FoodNutrition  # noqa: F401,E402
 # Still defined below until their contexts are extracted (a same-named recipes.py / shopping.py /
-# nutrition.py / notifications.py module blocks creating the package today): recipes, shopping,
-# nutrition, notifications.
+# notifications.py module blocks creating the package today): recipes, shopping, notifications.

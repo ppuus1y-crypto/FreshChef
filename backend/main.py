@@ -21,7 +21,7 @@ from .recipes import router as recipes_router
 from .shopping import router as shopping_router
 from .shopping_actions import router as shopping_actions_router
 from .prices import router as prices_router
-from .nutrition import router as nutrition_router
+from .nutrition.router import router as nutrition_router
 from .meal_plans import router as meal_plan_router
 from .kernel.errors import APIError
 from .kernel.paths import REPO_ROOT

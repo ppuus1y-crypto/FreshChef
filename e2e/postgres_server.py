@@ -61,7 +61,8 @@ def serve_postgres(dist, username, password, tag):
         from backend.llm_client import get_llm_client
         from backend.recipe_sources import get_recipe_source
         from werkzeug.security import generate_password_hash
-        from backend import ai_provider,nutrition,shopping_live
+        from backend import ai_provider,shopping_live
+        from backend.nutrition import router as nutrition
         from backend.m2_host import build_service
         from backend.main import create_app
         from fastapi.staticfiles import StaticFiles
