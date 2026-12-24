@@ -126,6 +126,7 @@ def create_batch(session,uid,values,source="confirmed_intake",*,estimate_missing
           and values.get("expiry_source","unknown")=="unknown"):
         values["expiry_source"]="label"
     checked_refs(session,values)
+    values["name"] = canonical_name  # 新增：統一食材名稱
     categories=values.pop("category_ids",[])
     row=Ingredient(user_id=uid,batch_source=source,**values)
     session.add(row)
