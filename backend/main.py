@@ -1,5 +1,7 @@
 """FastAPI 入口；全部 60 支原契約 API 已有實作，原 YAML 保留。"""
 from pathlib import Path
+from contextlib import asynccontextmanager
+import os
 from starlette.middleware.cors import CORSMiddleware
 from .cloud import pages_origin
 from fastapi import FastAPI, Request
@@ -32,8 +34,16 @@ CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"
 def failure(status,code,message):
     return JSONResponse({"success":False,"error":{"code":code,"message":message}},status_code=status)
 
+@asynccontextmanager
+async def lifespan(app):
+    if os.getenv("M6_WARM_CACHE") == "1" and os.getenv("M6_MARKET_CACHE"):
+        from .weekly_prices import live_prices
+        live_prices()
+    yield
+
+
 def create_app(*, m2_service=None):
-    app=FastAPI(title="FreshChef AI｜Modern V1.3.5 RC1",version="1.3.5",
+    app=FastAPI(title="FreshChef AI｜Modern V1.3.5 RC1",version="1.3.5",lifespan=lifespan,
                 description="60 項原契約操作程式碼已遷移；含管理者報價維護，實機驗收尚待執行。")
     app.add_middleware(ResponseSafetyMiddleware)
     app.state.monitor=Monitor()

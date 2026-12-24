@@ -56,8 +56,12 @@ services:
       AI_TOKEN_LIMIT_FIELD: ${AI_TOKEN_LIMIT_FIELD:-max_tokens}
       AI_JSON_MODE: ${AI_JSON_MODE:-0}
       AVATAR_DIRECTORY: /app/instance/avatars
+      M6_MARKET_CACHE: ${M6_MARKET_CACHE-/app/instance/markets/cache}
+      M6_SKIP_BROWSER_REFRESH: ${M6_SKIP_BROWSER_REFRESH:-0}
+      M6_WARM_CACHE: "1"
       AVATAR_PUBLIC_BASE_URL: ${AVATAR_PUBLIC_BASE_URL:-http://127.0.0.1:8000}
     volumes:
+      - m6_markets:/app/instance/markets
       - type: bind
         source: ${DOCKER_AVATAR_HOST_DIRECTORY:-./instance/avatars}
         target: /app/instance/avatars
