@@ -37,7 +37,7 @@ git switch -c feature/inventory-check
 # 編輯與對應測試
 git status --short
 git diff
-git add backend/ingredients.py tests/test_pg_inventory.py
+git add backend/inventory/interface/router.py tests/test_pg_inventory.py
 git commit -m "test: verify inventory workflow"
 git push -u origin HEAD
 ```

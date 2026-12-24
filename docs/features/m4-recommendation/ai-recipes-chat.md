@@ -117,14 +117,14 @@ ollama pull qwen2.5:7b        # 約 4.7 GB
 | 營養資料 | 食藥署 食品營養成分資料庫 2025版UPDATE1 | 2,213 | 政府資料開放授權條款第 1 版，必須顯名（營養頁已附聲明） |
 | 外部食譜 | TheMealDB | 即時查詢 | 只在使用者沒設任何飲食限制，且有開啟這個功能時才查詢 |
 
-完整的出處、原文摘錄和「上線前待確認」事項，請見 [docs/shelf_life/SOURCES.md](shelf_life/SOURCES.md) 和 [docs/database/nutrition-sources.md](../../database/nutrition-sources.md)。原始下載的檔案（FoodKeeper JSON、營養資料 ZIP）不會放進 Git。
+完整的出處、原文摘錄和「上線前待確認」事項，請見 [docs/database/nutrition-sources.md](../../database/nutrition-sources.md)。原始下載的檔案（FoodKeeper JSON、營養資料 ZIP）不會放進 Git。
 
 ---
 
 ## 六、技術重點（給開發者）
 | 類別 | 內容 |
 |---|---|
-| 後端新檔案 | `synonyms.py`（同義詞）、`health_rules.py`（少油少鹽）、`llm_client.py`（連線 Ollama）、`llm_rerank.py`（AI 排序與檢查）、`recipe_chat.py`（對話解析與比對）、`recipe_sources.py`（TheMealDB）、`recipe_translate.py`、`clock.py`、`master_lists.py` |
+| 後端新檔案 | `backend/food_knowledge/domain/synonyms.py`（同義詞）、`backend/food_knowledge/domain/health.py`（少油少鹽）、`backend/integrations/llm/client.py`（連線 Ollama）、`backend/recipes/application/rerank.py`（AI 排序與檢查）、`backend/recipes/application/chat.py`（對話解析與比對）、`backend/recipes/infrastructure/mealdb_source.py`（TheMealDB）、`backend/recipes/application/translate.py`、`clock.py`、`backend/food_knowledge/domain/reference_lists.py` |
 | 新 API | `GET /api/v1/recipe-catalog`、`POST /api/v1/recipes/chat` |
 | 新欄位 | 推薦結果：`missing_ingredients`、`missing_kitchenware`、`reason`、`source`、`source_url`、`ranked_by`、`base_servings` |
 | 依賴注入 | `LLMClient`、`RecipeSource`、`Clock` 都透過 FastAPI Depends 注入，測試時可以換成假的 |

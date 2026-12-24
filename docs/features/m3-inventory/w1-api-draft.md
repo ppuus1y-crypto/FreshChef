@@ -66,4 +66,4 @@
 | 豬肉片 | 冷藏 | 3 | [FoodSafety.gov](https://www.foodsafety.gov/food-safety-charts/cold-food-storage-charts) |
 | 板豆腐 | 冷藏 | 開封後 3 | [Oregon State Extension](https://extension.oregonstate.edu/ask-extension/featured/does-tofu-expire) |
 
-未開封板豆腐依包裝效期；不以開封後天數推算。M3 規則實作位於 `backend/inventory_rules.py`。
+未開封板豆腐依包裝效期；不以開封後天數推算。M3 規則實作位於 `backend/inventory/domain/expiry.py`。

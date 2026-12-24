@@ -88,7 +88,7 @@ Docker 全服務、PostgreSQL 版瀏覽器 E2E 與備份還原 job 由 GitHub Ac
 ---
 
 ## 七、主要異動檔案
-- 後端：`backend/synonyms.py`、`backend/health_rules.py`、`backend/recipe_rules.py`、`backend/recipes.py`、`backend/ops.py`
+- 後端：`backend/food_knowledge/domain/synonyms.py`、`backend/food_knowledge/domain/health.py`、`backend/recipes/application/rules.py`、`backend/recipes/interface/router.py`、`backend/ops/router.py`
 - 資料庫：`alembic/versions/0003`～`0004`（食譜資料庫，接在組員 M3 的 `0002` 之後）；`0005` 建立、`0006` 移除 `shelf_life_rules`
 - 前端：`frontend/src/recipes.ts`、`frontend/src/nutrition.ts`
 - 工具：`scripts/schema_state.py`、`scripts/backup_restore.py`、`scripts/check_db.py`、`scripts/check_structure.py`

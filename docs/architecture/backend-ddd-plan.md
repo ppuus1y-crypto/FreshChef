@@ -1,11 +1,86 @@
 # FreshChef 後端 DDD 重構規劃（討論稿）
 
-> 狀態：**提案，尚未執行**。本文不搬、不改任何檔案；所有 `->` 都是建議。
-> 基準：分支 `refactor/architecture-restructure`，HEAD `c237799`；`backend/` 共 78 個 `.py`（不含 `m2/`），ORM 32 張表在單一 `models.py`。
-> 取代範圍：[codebase-map.md](codebase-map.md) §3 的後端目標結構（feature-sliced 的 `modules/` + `domain/` + `integrations/`）改以本文為準；該文 §1、§2、§4 的現況盤點仍有效。
+> 狀態：**步驟 0-14 已於 2026-12-25 執行完畢**（`recipes` 與 `meal_planning` 的戰術 DDD 深化除外），結果見 [§0 執行結果](#0-執行結果2026-12-25)；§1-§11 是執行前的決策紀錄，保留原貌。
+> 基準（執行前）：分支 `refactor/architecture-restructure`，HEAD `c237799`；`backend/` 共 78 個 `.py`（不含 `m2/`），ORM 32 張表在單一 `models.py`。
+> 取代範圍：[codebase-map.md](codebase-map.md) 原先 §3 的後端目標結構（feature-sliced 的 `modules/`）改以本文為準。
 > 相關文件：[class-diagrams.md](class-diagrams.md)（ORM 與模組依賴圖）、[api-map.md](api-map.md)、[review-2026-12-24.md](review-2026-12-24.md)（已知問題）、[system-design.md](system-design.md)。
 > 方向：owner 要求採用標準 DDD（策略設計 + 戰術設計），資料夾不必固定兩層，選最合適的版型。
 > 本文所有跨 context 依賴數字來自對 `backend/**/*.py` 的 `ast` 掃描（只算 `from .x import`，不含 `m2/`）。
+
+---
+
+## 0. 執行結果（2026-12-25）
+
+> 本文其餘章節（§1-§11）是執行前寫的決策紀錄，保留原貌，內文的「提案」「尚未」「現況」都指執行前。實際結果以本節與程式碼為準。目前的目錄樹見 [codebase-map.md](codebase-map.md)，類別與依賴圖見 [class-diagrams.md](class-diagrams.md)。
+
+### 0.1 步驟對照
+
+分支 `refactor/architecture-restructure`，commit 範圍 `f8ee6dc..16da594`。每一步都是獨立 commit；護欄是 `tests/test_api_snapshot.py`（86 條路由、順序與 OpenAPI 雜湊）與 `tests/test_models_equivalence.py`（32 張表逐表比對），每一步都要維持綠燈。
+
+| 步 | 內容 | 狀態 | commit |
+|---:|---|---|---|
+| 0 | 基線：路由、路由順序、OpenAPI 雜湊快照（`scripts/api_snapshot.py`） | 完成 | `f8376e3`（規劃書本身是 `3b1fd04`） |
+| 1 | `kernel/` 共用核心 | 完成 | `d9e616b` |
+| 2 | `integrations/`（http、llm、mail） | 完成 | `e1131d3` |
+| 3 | ORM 依 context 拆檔；`models.py` 變註冊表；先加 schema 等價測試 | 完成 | `0b03263`（護欄）、`3c58463` |
+| 4 | `food_knowledge/` | 完成 | `5cab13c` |
+| 5 | `identity/` | 完成 | `985a53f` |
+| 6 | `nutrition/`（6a）、`household/` 並拆 `masters`（6b） | 完成 | `6c24eb4`、`32a4150` |
+| 7 | `inventory/` 完整 DDD 試點 | 完成 | `6528804` |
+| 8 | `notifications/` | 完成 | `9705602` |
+| 9 | `pricing/` | 完成 | `d8f4d3e` |
+| 10 | `intake/`（M2 ACL） | 完成 | `4719803` |
+| 11 | `shopping/` | 完成 | `6b1b822` |
+| 12 | `recipes/` | 搬移完成；戰術 DDD 未做 | `99ed2ff` |
+| 13 | `meal_planning/` | 搬移完成；戰術 DDD 未做 | `6381c4a`（先改走各 context 的 api）、`0b73dd6` |
+| 14 | `ops/`、schemas 歸位、移除全部舊路徑 | 完成，但與規劃不同（見下） | `40a85b4`、`16da594` |
+
+結果：`backend/` 根層只剩 `__init__.py`、`main.py`、`models.py`，加上 `kernel`、`integrations`、12 個 bounded context 的 package，以及 vendored 的 `m2` 與 `data`。
+
+### 0.2 與規劃不同的地方
+
+| 規劃 | 實際 |
+|---|---|
+| 步驟 10 `intake` 在 11 `shopping` 之前 | 先做 `shopping`（`6b1b822`），再做 `intake`（`4719803`）；兩者互不依賴，順序對調沒有影響 |
+| 步驟 6 一個 commit | 拆成 6a `nutrition`、6b `household`（同時把 `masters` 拆成 `household/kitchenware.py` 與 `food_knowledge/interface/admin_router.py`） |
+| 永久保留 7 個舊路徑 shim | **全部刪除**（`16da594`）：57 個 `sys.modules` 別名、3 個相容模組、空的 `core/` 與 `api/` 一起移除；tests、scripts、e2e、deploy、alembic 都改寫到新路徑。根層由 `test_layering` 鎖成只能有 `main`、`models` |
+| import-linter 契約強制（§3.6、§9.4） | **未採用**，改用 `tests/test_layering.py` 的 AST 測試（6 個測試，約 100 行）：kernel 不 import 外層、根層限制、integrations 只依賴 kernel、`domain/` 純度、context 只經 `api.py`、以及一個故意製造違規的探針測試。不需要額外 dev 依賴與 `scripts/gen_importlinter.py` |
+| core context 都做四層 | 只有 `inventory` 是完整四層 DDD；`recipes`、`meal_planning`、`pricing`、`intake` 是務實分層。`recipes` 的規則與對話依賴 pydantic 與其他 context，放不進純 `domain/`，所以放 `application/`；`domain/` 只留給真正純的程式（`inventory`、`food_knowledge`、`pricing`） |
+| 共用型別放哪裡未決（§5.5） | `StrictBody` 與共用型別放 `kernel/schemas.py`；`inventory_schemas.py` 搬進 `inventory/interface/schemas.py`（`40a85b4`） |
+| `inventory/application/queries.py` | 不做，由 `infrastructure/read_queries.py` 直接投影（見 §5.5） |
+
+### 0.3 各 context 的實際形狀
+
+| context | 層次 | `api.py` |
+|---|---|---|
+| `inventory` | `domain` / `application` / `infrastructure` / `interface`（完整 DDD） | 有 |
+| `food_knowledge` | `domain` / `infrastructure` / `interface` | 有 |
+| `pricing` | `domain` / `infrastructure` / `interface` | 有 |
+| `recipes` | `application` / `infrastructure` / `interface` | 有 |
+| `meal_planning` | `application` / `infrastructure` / `interface` | 無（沒有其他 context 依賴它） |
+| `intake` | `infrastructure` / `interface` | 無 |
+| `identity`、`household`、`shopping` | 平鋪 | 有 |
+| `nutrition`、`notifications`、`ops` | 平鋪 | 無 |
+
+### 0.4 還沒做的事
+
+1. **`recipes` 與 `meal_planning` 的戰術 DDD 深化**：目前只是依層搬進資料夾，聚合、port、mapper、用例拆分都沒有做；`recipes/interface/router.py` 仍有 611 行。動手前要看試點的成本結論（§5.5：mapper 在多表 context 不會這麼便宜）。
+2. **`inventory` 的跨 context 原生 SQL**：`inventory/infrastructure/read_queries.py` 的 `pending_shopping_count` 仍直接查 `shopping_items`（程式內有 TODO）。`shopping.api` 已存在，但 `shopping` 依賴 `inventory.api`，讓 `inventory` 反向 import 會形成 context 層級的環；要先決定改由呼叫端組裝，或抽出讀取 port。
+3. **`IngredientUsageLog` 仍沒有 ORM class**：`ingredient_usage_logs` 由 `SqlStockBatchRepository.save` 以 `text()` 寫入，所以 ORM 是 32 張表、DB 是 33 張。
+4. **`identity` 與 `household` 互相 import 對方的 `api`**：`identity` 註冊時呼叫 `household.api.create_default_settings`，`household` 又需要 `identity.api` 的授權。目前能運作，但 context 層級有環，之後可把「建立預設設定」改成由 `main` 或事件接上。
+5. **import-linter 不採用**：維持 AST 測試；規則多到難維護時再評估。
+6. **行為變更類**（仍是各自獨立 PR）：`FOR UPDATE` 鎖拆分、notifications GET 寫入、normalize 單一化。
+7. **repo 層級命名**（不屬於 backend 搬移）：見 [codebase-map.md](codebase-map.md) §4。
+
+### 0.5 心得
+
+- **機械搬移用工具，不手改**。每一步先用腳本做 `git mv`，再批次改寫 import（絕對、相對、以及測試裡的字串 monkeypatch 目標），最後用 `ast` 掃描找漏網的引用。最後一個 commit 動了 178 個檔，手改一定漏；字串目標漏掉時測試還會「綠但沒測到」。
+- **先立護欄，再動刀**。路由快照與 ORM 等價測試在第一個搬移之前就先 commit；之後每一步只要這兩個測試沒變就能繼續，路由順序（`/expiring` 在 `/{id}` 前）這類隱性行為也被鎖住。
+- **別名 shim 是過渡工具，不是終點**。搬移期間用 `sys.modules` 別名讓舊測試與 deploy 路徑不必同時改；別名必須是模組本身，不能是 `import *`，否則 monkeypatch 會打到兩份物件。全部搬完後一個 commit 清光（`16da594`），比長期留著便宜。
+- **規則寫成測試，才會一直成立**。`test_layering` 含一個故意製造違規、確認會被抓到的探針測試，避免掃描器壞掉卻一直綠。
+- **務實分層勝過一律四層**。`domain/` 只放真正純的程式；依賴 pydantic 或別的 context 的規則放 `application/`。判準是「看資料夾就知道改動範圍」，不是層數。
+- **跨 context 只剩 `api` 一條路之後，耦合才看得清楚**。這也讓模組圖看不見的原生 SQL 與 `identity` / `household` 的環浮出來。
+- **搬移與行為分開**。已知缺陷（例如 `estimate_expiry` 溢位時兩個端點狀態碼不同）照舊保留，另開步驟處理。
 
 ---
 
@@ -843,10 +918,10 @@ sequenceDiagram
 
 **未完成（留給後續步驟）**
 
-- `IngredientUsageLog` 仍沒有 ORM class（以原生 SQL 寫入，表不變）。
-- `inventory_schemas.py` 仍在 `backend/` 根層：`ID`、`FoodName`、`Storage` 等型別被多個 context 的 schemas 共用，需要先決定放 `kernel/schemas.py` 還是各自定義。
-- 儀表板的待採買數仍是對 `shopping_items` 的跨 context SQL（程式內有 TODO），`shopping` 抽出後改走 `shopping.api`。
-- `POST /ingredients/photo-intake` 仍在 inventory 的 router，步驟 10 移到 `intake`。
+- （仍未解決，見 §0.4）`IngredientUsageLog` 仍沒有 ORM class（以原生 SQL 寫入，表不變）。
+- （已解決，`40a85b4`）`inventory_schemas.py` 仍在 `backend/` 根層：`ID`、`FoodName`、`Storage` 等型別被多個 context 的 schemas 共用，需要先決定放 `kernel/schemas.py` 還是各自定義。
+- （仍未解決，見 §0.4）儀表板的待採買數仍是對 `shopping_items` 的跨 context SQL（程式內有 TODO），`shopping` 抽出後改走 `shopping.api`。
+- （已解決，`4719803`）`POST /ingredients/photo-intake` 仍在 inventory 的 router，步驟 10 移到 `intake`。
 
 ---
 

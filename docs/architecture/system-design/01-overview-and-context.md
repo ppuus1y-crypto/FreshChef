@@ -4,7 +4,7 @@
 
 本篇說明 FreshChef 是什麼、範圍在哪裡，以及它與外部系統的關係（C4 Level 1）。功能需求與成功指標在 [PRD](../../product/PRD.md)，這裡只談系統怎麼做。
 
-**證據慣例**：描述現況的敘述附 `path:line`，行號以 `d7d56db` 為準；`d7d56db` 之後有更動的段落會標明。標「目標」或「提案」的段落是尚未實作的設計，以 [第 4.3 節](02-containers-and-components.md) 與 [ADR-0007](06-adr.md) 為準。
+**證據慣例**：後端程式只附檔案路徑，不標行號（bounded context 重構後行號變動頻繁）；`deploy/`、`frontend/`、`compose*.yaml` 仍附 `path:line`，行號以 `d7d56db` 為準。後端結構以 [第 4 節](02-containers-and-components.md) 與 [ADR-0007](06-adr.md) 為準，已實作並由測試強制。
 
 上一份：（無）　｜　[回索引](../system-design.md)　｜　下一份：[02 容器與元件](02-containers-and-components.md)
 
@@ -20,14 +20,14 @@ FreshChef 是家庭冰箱與備餐系統。它記錄家裡有哪些食材、什�
 
 | PRD 模組 | 系統能力 | 主要後端入口 |
 |---|---|---|
-| M1 帳號、家庭、通知 | JWT 加 DB session、家庭成員與飲食限制、即期通知 | `backend/auth.py`、`security.py`、`family.py`、`notifications.py` |
-| M2 拍照辨識入庫 | Gemini 視覺候選，經會員確認後批次入庫 | `backend/recognition.py`、`m2_host.py`、`backend/m2/` |
-| M3 庫存與效期 | CRUD、效期估算、消耗、dashboard | `backend/ingredients.py`、`inventory_rules.py` |
-| M4 今日推薦與對話 | 規則篩候選，LLM 只排序；對話解析需求 | `backend/recipes.py`、`llm_rerank.py`、`recipe_chat.py` |
-| M5 評價與偏好 | 星等、偏好特徵 | `backend/preferences.py`、`rating_store.py` |
-| M6 一週菜單 | HMAC 簽章草稿、換菜、確認、庫存扣抵、報價快取 | `backend/weekly.py`、`meal_plan_rules.py`、`weekly_prices.py` |
-| M7 採買與比價 | 清單、從食譜/菜單加入、買完入庫、5 家賣場即時比價 | `backend/shopping.py`、`shopping_actions.py`、`shopping_live.py` |
-| 營養、後台 | 營養查詢、主檔與報價維護、系統狀態 | `backend/nutrition.py`、`masters.py`、`prices.py`、`ops.py` |
+| M1 帳號、家庭、通知 | JWT 加 DB session、家庭成員與飲食限制、即期通知 | `backend/identity/router.py`、`backend/kernel/security.py`、`backend/household/router.py`、`backend/notifications/router.py` |
+| M2 拍照辨識入庫 | Gemini 視覺候選，經會員確認後批次入庫 | `backend/intake/interface/router.py`、`backend/intake/infrastructure/m2_acl.py`、`backend/m2/` |
+| M3 庫存與效期 | CRUD、效期估算、消耗、dashboard | `backend/inventory/interface/router.py`、`backend/inventory/domain/expiry.py` |
+| M4 今日推薦與對話 | 規則篩候選，LLM 只排序；對話解析需求 | `backend/recipes/interface/router.py`、`backend/recipes/application/rerank.py`、`backend/recipes/application/chat.py` |
+| M5 評價與偏好 | 星等、偏好特徵 | `backend/recipes/application/preferences.py`、`backend/recipes/infrastructure/rating_store.py` |
+| M6 一週菜單 | HMAC 簽章草稿、換菜、確認、庫存扣抵、報價快取 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/application/planner.py`、`backend/pricing/infrastructure/price_cache.py` |
+| M7 採買與比價 | 清單、從食譜/菜單加入、買完入庫、5 家賣場即時比價 | `backend/shopping/router.py`、`backend/shopping/actions.py`、`backend/pricing/infrastructure/live_markets.py` |
+| 營養、後台 | 營養查詢、主檔與報價維護、系統狀態 | `backend/nutrition/router.py`、`backend/food_knowledge/interface/admin_router.py`、`backend/pricing/interface/router.py`、`backend/ops/router.py` |
 
 ### 1.2 讀者
 
@@ -88,10 +88,10 @@ flowchart LR
 
 | 外部系統 | 送出的資料 | 不送出的資料 | 證據 |
 |---|---|---|---|
-| Gemini 視覺 | 會員勾選同意後的單張影像（重新編碼） | 會員身分 | `backend/m2_host.py:79-92`、`backend/recognition.py:65` |
-| Gemini / Ollama 文字 | 候選食譜、庫存名稱與剩餘天數、會員描述 | 評價歷史（週菜單只送排序後菜名） | `backend/llm_rerank.py:23-27`、`backend/weekly.py:147-153` |
-| Tavily、TheMealDB | 食材或菜名關鍵字 | 任何會員資料 | `backend/recipes.py:255-270` |
-| 賣場、AMIS | 食材名稱 | 任何會員資料 | `backend/shopping_live.py:13-19` |
+| Gemini 視覺 | 會員勾選同意後的單張影像（重新編碼） | 會員身分 | `backend/intake/infrastructure/m2_acl.py`、`backend/intake/interface/router.py` |
+| Gemini / Ollama 文字 | 候選食譜、庫存名稱與剩餘天數、會員描述 | 評價歷史（週菜單只送排序後菜名） | `backend/recipes/application/rerank.py`、`backend/meal_planning/interface/draft_router.py` |
+| Tavily、TheMealDB | 食材或菜名關鍵字 | 任何會員資料 | `backend/recipes/interface/router.py` |
+| 賣場、AMIS | 食材名稱 | 任何會員資料 | `backend/pricing/infrastructure/live_markets.py` |
 
 ---
 

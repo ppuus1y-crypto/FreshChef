@@ -5,7 +5,7 @@
 ## 結論
 
 - 官方開放資料的 CSV 下載網址目前可以正常取得（HTTP 200，未遇到阻擋、驗證碼或 JS 檢查），內容為 **ZIP 內含單一 UTF-8（含 BOM）CSV**。
-- 欄位與 `scripts/import_nutrition.py`（規則在 `backend/nutrition_rules.py`）預期的格式**完全相符**，**不需要任何轉換或改程式**。
+- 欄位與 `scripts/import_nutrition.py`（規則在 `backend/nutrition/rules.py`）預期的格式**完全相符**，**不需要任何轉換或改程式**。
 - 已用 `--inspect` 模式（只驗證、不連 DB、不寫入）對實際檔案試跑：2213 筆樣品全部有效，7 項營養素都有數值（覆蓋數見下方）。
 - 主管要做的事：用既有流程下載 → `--inspect` → 備份 → 匯入（參考 `docs/operations/external-services.md` C 節）。預估 15～30 分鐘，大部分是備份與核對時間。
 

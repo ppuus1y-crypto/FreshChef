@@ -12,12 +12,12 @@ FreshChef 系統設計文件的索引。本文件本身很短，內容拆在 `sy
 | 版本 | v1.0 draft |
 | 日期 | 2026-12-24 |
 | 狀態 | Draft |
-| 對應程式版本 | `refactor/architecture-restructure` @ `d7d56db`（main 基線 `c9f569b`）。第 6.1、6.4、8、9、10.2、12 節已依 `fb6d88b` 補上之後的變更：每日 Gemini 辨識額度、即時比價快取與限流、Limiter 移到 `backend/core/`、compose 傳入 LLM 設定 |
+| 對應程式版本 | `refactor/architecture-restructure` @ `d7d56db`（main 基線 `c9f569b`）。第 6.1、6.4、8、9、10.2、12 節已依 `fb6d88b` 補上之後的變更：每日 Gemini 辨識額度、即時比價快取與限流、Limiter 移到 `backend/kernel/`、後端改成 bounded context 套件、compose 傳入 LLM 設定 |
 | 對應產品文件 | [PRD](../product/PRD.md) |
 | 相關文件 | [前端架構](frontend.md)、[ERD 與資料字典](../database/erd-and-dictionary.md)、[端點清單](../api/endpoint-catalog.md)、[外部服務](../operations/external-services.md)、[Docker](../operations/docker.md)、[雲端部署](../operations/cloud-deploy.md)、[可觀測性](../operations/observability.md)、[安全與備份](../operations/security-backup.md) |
 | 取代 | `docs/archive/handover-2026-12-12/02_系統架構與目錄導覽.md`（Batch 09 基線，沒有 M2/M6/M7、部署拓樸與分層） |
 
-**證據慣例**：描述現況的敘述附 `path:line`，行號以 `d7d56db` 為準，之後有更動的段落會標明。標「目標」或「提案」的段落是尚未實作的設計，以 [第 4.3 節](system-design/02-containers-and-components.md) 與 [ADR-0007](system-design/06-adr.md) 為準。
+**證據慣例**：後端程式只附檔案路徑（bounded context 重構後行號變動頻繁，不再標行號）；`deploy/`、`frontend/`、`compose*.yaml` 等未重構的檔案仍附 `path:line`，行號以 `d7d56db` 為準。後端結構以 [第 4 節](system-design/02-containers-and-components.md) 與 [ADR-0007](system-design/06-adr.md)、[ADR-0010](system-design/06-adr.md) 為準，已實作並由測試強制。
 
 ## 系統摘要
 
@@ -56,8 +56,8 @@ FreshChef 是家庭冰箱與備餐系統：記錄家裡有哪些食材與到期�
 | 你想知道 | 去哪裡 |
 |---|---|
 | 系統由哪些容器組成、請求怎麼走 | [02 第 3 節](system-design/02-containers-and-components.md) |
-| 後端哪些模組互相依賴、哪裡有結構債 | [02 第 4.1 節](system-design/02-containers-and-components.md) |
-| 後端要怎麼重整 | [02 第 4.3 節](system-design/02-containers-and-components.md)、[ADR-0007](system-design/06-adr.md) |
+| 後端有哪些 context、誰依賴誰、哪裡還有結構債 | [02 第 4.1 節](system-design/02-containers-and-components.md) |
+| 依賴規則與怎麼被測試強制 | [02 第 4.3 節](system-design/02-containers-and-components.md)、[ADR-0007](system-design/06-adr.md)、[ADR-0010](system-design/06-adr.md)、[ADR-0011](system-design/06-adr.md) |
 | 拍照辨識如何入庫 | [03 第 6.1 節](system-design/03-flows-and-sequences.md) |
 | 週菜單草稿為什麼不寫 DB | [03 第 6.2 節](system-design/03-flows-and-sequences.md)、[ADR-0005](system-design/06-adr.md) |
 | LLM 失敗時推薦怎麼退回 | [03 第 6.3 節](system-design/03-flows-and-sequences.md)、[ADR-0002](system-design/06-adr.md) |

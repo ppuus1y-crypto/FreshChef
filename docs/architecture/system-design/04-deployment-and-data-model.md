@@ -24,7 +24,7 @@
 | `compose.test.yaml` | pytest PG（`5434`） | 獨立 | `compose.test.yaml` |
 | `compose.w2.yaml`、`compose.w2.mock.yaml` | W2 M2 本機驗證 | 獨立 | — |
 
-啟動順序：`postgres` healthy → `migrate` 成功結束 → `api` healthy（`docker_runtime.py health` 打 `/api/v1/health`，同時驗證 DB 與 alembic head）→ `web` healthy（`compose.full.yaml:72-82,97-104`、`deploy/docker_runtime.py:43-46`、`backend/ops.py:26-49`）。
+啟動順序：`postgres` healthy → `migrate` 成功結束 → `api` healthy（`docker_runtime.py health` 打 `/api/v1/health`，同時驗證 DB 與 alembic head）→ `web` healthy（`compose.full.yaml:72-82,97-104`、`deploy/docker_runtime.py:43-46`、`backend/ops/router.py`）。
 
 ### 7.2 容器硬化
 
@@ -54,7 +54,7 @@ flowchart LR
   cloudApi --> disk[("持久磁碟<br/>AVATAR_DIRECTORY")]
 ```
 
-`deploy/cloud_start.py` 在啟動前 fail-fast 檢查：`FRESHCHEF_PAGES_ORIGIN` 必須是精確的 HTTPS origin（`backend/cloud.py:6-13`）、DB TLS 模式、JWT 金鑰長度、頭像 URL 必須是 HTTPS；接著執行 `alembic upgrade head`、`scripts/check_db.py`，再以 `$PORT` 啟動 Uvicorn（`deploy/cloud_start.py:10-22`）。CORS 只允許該 origin 與固定的方法與 header（`backend/main.py:142-143`）。Pages workflow 只能手動觸發、只允許 `main`（`.github/workflows/deploy-pages.yml:2-3,13,30`）。雲端映像沒有建立 `/app/instance/markets/cache`，也沒有設定 `M6_MARKET_CACHE`，所以雲端的一週菜單會改用 DB 的 `price_comparisons`（`deploy/cloud.Dockerfile:13-14`、`backend/weekly.py:100-107`）。實機部署尚未驗收（`docs/operations/cloud-deploy.md`）。
+`deploy/cloud_start.py` 在啟動前 fail-fast 檢查：`FRESHCHEF_PAGES_ORIGIN` 必須是精確的 HTTPS origin（`backend/kernel/settings.py`）、DB TLS 模式、JWT 金鑰長度、頭像 URL 必須是 HTTPS；接著執行 `alembic upgrade head`、`scripts/check_db.py`，再以 `$PORT` 啟動 Uvicorn（`deploy/cloud_start.py:10-22`）。CORS 只允許該 origin 與固定的方法與 header（`backend/main.py`）。Pages workflow 只能手動觸發、只允許 `main`（`.github/workflows/deploy-pages.yml:2-3,13,30`）。雲端映像沒有建立 `/app/instance/markets/cache`，也沒有設定 `M6_MARKET_CACHE`，所以雲端的一週菜單會改用 DB 的 `price_comparisons`（`deploy/cloud.Dockerfile:13-14`、`backend/meal_planning/interface/draft_router.py`）。實機部署尚未驗收（`docs/operations/cloud-deploy.md`）。
 
 ### 7.4 CI
 
@@ -86,7 +86,7 @@ flowchart LR
 | 0012 | `weekly_meal_plans.draft_signature` UNIQUE（確認冪等） | `0012_draft_confirmation.py:13` |
 | 0013 | 新表 `gemini_usage`（每會員每日 Gemini 辨識次數，主鍵 `(user_id, usage_date)`） | `0013_gemini_usage.py:9-14` |
 
-alembic head 為 `0013`，業務表共 33 張（29 + `recipe_catalog`、`recipe_ratings`、`weekly_meal_plan_days`、`gemini_usage`）。ORM 映射 32 張，`ingredient_usage_logs` 只以 raw SQL 存取（`backend/models.py`、`backend/ingredients.py:146`）。
+alembic head 為 `0013`，業務表共 33 張（29 + `recipe_catalog`、`recipe_ratings`、`weekly_meal_plan_days`、`gemini_usage`）。ORM 映射 32 張，`ingredient_usage_logs` 只以 raw SQL 存取（`backend/models.py`、`backend/inventory/interface/router.py`）。
 
 ### 8.2 ERD（alembic head 0013）
 
@@ -362,10 +362,10 @@ erDiagram
 資料模型重點：
 
 - 會員隔離靠複合 FK：子表以 `(user_id, id)` 參照父表，例如 `ingredient_usage_logs` 對 `ingredients (user_id,id)`、`cooking_history` 對 `recipes (user_id,id)`、`recipe_ratings` 對 `recipes (user_id,id)`（`database/001_schema.sql:235-258`、`alembic/versions/0008_recipe_preferences.py:13-21`）。
-- 時間一律以 UTC 儲存（連線參數 `-c timezone=UTC`，`backend/db.py:24`），效期以 `Asia/Taipei` 的日期判斷（`backend/recognition.py:16-20`、`backend/inventory_rules.py` 的 `today_tw`）。
-- `weekly_meal_plans.days` 與 `weekly_meal_plan_days.meal` 是同一份資料的兩種形狀：前者是整週 JSONB 快照，後者在 confirm 時逐日寫入，供單日評價使用（`backend/weekly.py:246-250`）。legacy `POST /meal-plans` 不寫 `weekly_meal_plan_days`（`backend/meal_plans.py:52-68`）。
-- `gemini_usage` 以台北日期計數，呼叫 Gemini 前預留、失敗不退回；全站上限以 advisory lock 序列化（`backend/recognition_quota.py:1-40`）。
-- `price_comparisons` 只存 `demo` 與 `verified`；即時查價結果是暫時資料，不寫 DB（`backend/shopping_live.py:1`）。
+- 時間一律以 UTC 儲存（連線參數 `-c timezone=UTC`，`backend/kernel/db.py`），效期以 `Asia/Taipei` 的日期判斷（`backend/intake/interface/router.py`、`backend/inventory/domain/expiry.py` 的 `today_tw`）。
+- `weekly_meal_plans.days` 與 `weekly_meal_plan_days.meal` 是同一份資料的兩種形狀：前者是整週 JSONB 快照，後者在 confirm 時逐日寫入，供單日評價使用（`backend/meal_planning/interface/draft_router.py`）。legacy `POST /meal-plans` 不寫 `weekly_meal_plan_days`（`backend/meal_planning/interface/router.py`）。
+- `gemini_usage` 以台北日期計數，呼叫 Gemini 前預留、失敗不退回；全站上限以 advisory lock 序列化（`backend/intake/infrastructure/quota.py`）。
+- `price_comparisons` 只存 `demo` 與 `verified`；即時查價結果是暫時資料，不寫 DB（`backend/pricing/infrastructure/live_markets.py`）。
 
 ### 8.3 非 DB 的持久資料
 
@@ -373,8 +373,8 @@ erDiagram
 
 | 資料 | 位置與格式 | 寫入者 | 證據 |
 |---|---|---|---|
-| 報價快取 | `$M6_MARKET_CACHE/<食材>.json`：`{observed_at, rows:[{store, products}]}`，與 `amis.json`；超過 24 小時視為無效，超過 1 小時列入刷新 | 背景執行緒，`tmp` 寫完再 `replace` 原子更新 | `backend/weekly_prices.py:100-135,155-171` |
-| 頭像 | `AVATAR_DIRECTORY` 內的檔案，DB 只存 URL | `POST /users/me/avatar` | `backend/avatar.py:20-24,61-94` |
+| 報價快取 | `$M6_MARKET_CACHE/<食材>.json`：`{observed_at, rows:[{store, products}]}`，與 `amis.json`；超過 24 小時視為無效，超過 1 小時列入刷新 | 背景執行緒，`tmp` 寫完再 `replace` 原子更新 | `backend/pricing/infrastructure/price_cache.py` |
+| 頭像 | `AVATAR_DIRECTORY` 內的檔案，DB 只存 URL | `POST /users/me/avatar` | `backend/identity/avatar.py` |
 | 食譜種子 | `data/recipes/freshchef_catalog.json`、`official_recipes.json`，由 scripts 匯入 `recipe_catalog` | CLI | `deploy/api.Dockerfile:25` |
 
 ---

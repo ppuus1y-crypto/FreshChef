@@ -9,66 +9,66 @@
 ## 60 項（原路徑前均加 /api/v1）
 |編號|方法與路徑|功能|優先級|執行預期身分|對應 handler|YAML 狀態碼|驗收|
 |---|---|---|---|---|---|---|---|
-|API-001|`POST /auth/register`|註冊|P0|公開|`auth.py:register`|201, 400, 409, 500|有程式／實機待驗|
-|API-002|`POST /auth/login`|登入|P0|公開|`auth.py:login`|200, 400, 401, 429, 500|有程式／實機待驗|
-|API-003|`POST /auth/logout`|登出|P0|會員|`auth.py:logout`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-004|`POST /auth/forgot-password`|申請重設密碼|P0|公開|`auth.py:forgot_password`|200, 400, 429, 500|有程式／實機待驗|
-|API-005|`POST /auth/reset-password`|重設密碼|P0|公開|`auth.py:reset_password`|200, 400, 500|有程式／實機待驗|
-|API-006|`GET /users/me`|取得個人資料|P0|會員|`auth.py:me`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-007|`PATCH /users/me`|更新個人資料|P0|會員|`auth.py:update_me`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-008|`POST /users/me/avatar`|上傳頭像|P2|會員|`avatar.py:upload`|200, 400, 401, 403, 413, 415, 500|有程式／實機待驗|
-|API-009|`PATCH /users/me/password`|修改密碼|P0|會員|`auth.py:change_password`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-010|`GET /dashboard`|取得儀表板|P0|會員|`ingredients.py:dashboard`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-011|`GET /ingredients`|取得食材清單|P0|會員|`ingredients.py:ingredients`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-012|`POST /ingredients`|新增食材|P0|會員|`ingredients.py:create`|201, 400, 401, 403, 500|有程式／實機待驗|
-|API-013|`GET /ingredients/{id}`|取得單筆食材|P0|會員|`ingredients.py:detail`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-014|`PATCH /ingredients/{id}`|修改食材|P0|會員|`ingredients.py:patch`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-015|`DELETE /ingredients/{id}`|刪除食材|P0|會員|`ingredients.py:remove`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-016|`POST /ingredients/{id}/consume`|更新食材使用狀態|P0|會員|`ingredients.py:consume`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-017|`GET /ingredients/expiring`|查詢即將到期食材|P0|會員|`ingredients.py:expiring`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-018|`GET /ingredients/categories`|取得食材分類|P0|會員|`ingredients.py:categories`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-019|`GET /ingredients/catalog`|搜尋食材品種字典|P2|會員|`ingredients.py:catalog`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-020|`POST /ingredients/estimate-expiry`|估算保存期限|P1|會員|`ingredients.py:estimate`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-021|`POST /ingredients/recognize`|辨識食材或收據|P1|會員|`recognition.py:recognize`|200, 400, 401, 403, 413, 415, 500, 503|有程式／實機待驗|
-|API-022|`GET /kitchenware`|取得廚具清單|P0|會員|`masters.py:tools`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-026|`GET /family/members`|取得家庭成員清單|P0|會員|`family.py:list_members`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-027|`POST /family/members`|新增家庭成員|P0|會員|`family.py:create_member`|201, 400, 401, 403, 500|有程式／實機待驗|
-|API-028|`PATCH /family/members/{id}`|修改家庭成員|P0|會員|`family.py:patch_member`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-029|`DELETE /family/members/{id}`|刪除家庭成員|P0|會員|`family.py:delete_member`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-030|`GET /shopping/items`|取得採買項目清單|P0|會員|`shopping.py:list_items`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-031|`POST /shopping/items`|新增採買項目|P0|會員|`shopping.py:create_item`|201, 400, 401, 403, 500|有程式／實機待驗|
-|API-032|`PATCH /shopping/items/{id}`|修改採買項目|P0|會員|`shopping.py:patch_item`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-033|`DELETE /shopping/items/{id}`|刪除採買項目|P0|會員|`shopping.py:delete_item`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-034|`GET /family/settings`|取得家庭人數設定|P0|會員|`family.py:get_settings`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-035|`PUT /family/settings`|更新家庭人數設定|P0|會員|`family.py:put_settings`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-036|`POST /recipes/recommendations`|AI 料理推薦|P0|會員|`recipes.py:recommend`|200, 400, 401, 403, 422, 500, 503|有程式／實機待驗|
-|API-037|`GET /recipes/{id}`|取得料理詳細步驟|P0|會員|`recipes.py:detail`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-038|`POST /recipes/{id}/complete`|完成料理並更新食材狀態|P0|會員|`recipes.py:complete`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-039|`GET /recipes/history`|取得料理紀錄|P2|會員|`recipes.py:history`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-040|`POST /shopping/from-recipe`|將缺少食材加入採買清單|P0|會員|`shopping.py:from_recipe`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
-|API-041|`GET /shopping/prices`|查詢賣場價格|P0|公開|`prices.py:public_prices`|200, 400, 500, 503|有程式／實機待驗|
-|API-042|`GET /notifications`|取得到期提醒|P0|會員|`notifications.py:list_notifications`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-043|`PATCH /notifications/{id}`|更新通知已讀狀態|P2|會員|`notifications.py:mark_read`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
-|API-044|`POST /notifications/read-all`|全部標記已讀|P2|會員|`notifications.py:read_all`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-045|`POST /admin/login`|管理者登入|P0|公開|`auth.py:admin_login`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-046|`POST /admin/logout`|管理者登出|P0|管理者|`auth.py:admin_logout`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-047|`GET /admin/members`|查詢註冊會員|P0|管理者|`auth.py:admin_members`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-048|`GET /admin/logs`|查詢管理者操作紀錄|P0|管理者|`auth.py:admin_logs`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-049|`GET /admin/categories`|查詢全部類別|P0|管理者|`masters.py:list_categories`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-050|`POST /admin/categories`|新增類別|P0|管理者|`masters.py:create_category`|201, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-051|`PATCH /admin/categories/{id}`|修改或停用類別|P0|管理者|`masters.py:patch_category`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-052|`DELETE /admin/categories/{id}`|停用類別|P0|管理者|`masters.py:disable_category`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
-|API-053|`GET /nutrition`|查詢食材營養資訊|P1|會員|`nutrition.py:lookup`|200, 400, 401, 403, 500, 503|有程式／實機待驗|
-|API-054|`PUT /kitchenware/{id}/ownership`|前台勾選／取消擁有廚具|P0|會員|`masters.py:ownership`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
-|API-055|`GET /admin/tools`|查詢廚具主檔|P0|管理者|`masters.py:list_tools`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-056|`POST /admin/tools`|新增廚具|P0|管理者|`masters.py:create_tool`|201, 400, 401, 403, 500, 409|有程式／實機待驗|
-|API-057|`PATCH /admin/tools/{id}`|修改廚具|P0|管理者|`masters.py:patch_tool`|200, 400, 401, 403, 500, 404, 409|有程式／實機待驗|
-|API-058|`DELETE /admin/tools/{id}`|停用廚具|P0|管理者|`masters.py:disable_tool`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
-|API-059|`POST /meal-plans`|產生並保存一週預算晚餐食譜|P0|會員|`meal_plans.py:create`|201, 400, 401, 403, 500, 422|有程式／實機待驗|
-|API-060|`GET /meal-plans/{id}`|取得已保存一週食譜|P0|會員|`meal_plans.py:get`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
-|API-061|`POST /meal-plans/{id}/shopping`|週食譜加入採買清單|P0|會員|`meal_plans.py:to_shopping`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
-|API-062|`GET /admin/price-offers`|管理者讀取報價|P0|管理者（YAML 標會員）|`prices.py:admin_list`|200, 400, 401, 403, 500|有程式／實機待驗|
-|API-063|`PUT /admin/price-offers`|管理者整批更新展示報價|P0|管理者（YAML 標會員）|`prices.py:admin_replace`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-001|`POST /auth/register`|註冊|P0|公開|`backend/identity/router.py:register`|201, 400, 409, 500|有程式／實機待驗|
+|API-002|`POST /auth/login`|登入|P0|公開|`backend/identity/router.py:login`|200, 400, 401, 429, 500|有程式／實機待驗|
+|API-003|`POST /auth/logout`|登出|P0|會員|`backend/identity/router.py:logout`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-004|`POST /auth/forgot-password`|申請重設密碼|P0|公開|`backend/identity/router.py:forgot_password`|200, 400, 429, 500|有程式／實機待驗|
+|API-005|`POST /auth/reset-password`|重設密碼|P0|公開|`backend/identity/router.py:reset_password`|200, 400, 500|有程式／實機待驗|
+|API-006|`GET /users/me`|取得個人資料|P0|會員|`backend/identity/router.py:me`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-007|`PATCH /users/me`|更新個人資料|P0|會員|`backend/identity/router.py:update_me`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-008|`POST /users/me/avatar`|上傳頭像|P2|會員|`backend/identity/avatar.py:upload`|200, 400, 401, 403, 413, 415, 500|有程式／實機待驗|
+|API-009|`PATCH /users/me/password`|修改密碼|P0|會員|`backend/identity/router.py:change_password`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-010|`GET /dashboard`|取得儀表板|P0|會員|`backend/inventory/interface/router.py:dashboard`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-011|`GET /ingredients`|取得食材清單|P0|會員|`backend/inventory/interface/router.py:ingredients`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-012|`POST /ingredients`|新增食材|P0|會員|`backend/inventory/interface/router.py:create`|201, 400, 401, 403, 500|有程式／實機待驗|
+|API-013|`GET /ingredients/{id}`|取得單筆食材|P0|會員|`backend/inventory/interface/router.py:detail`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-014|`PATCH /ingredients/{id}`|修改食材|P0|會員|`backend/inventory/interface/router.py:patch`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-015|`DELETE /ingredients/{id}`|刪除食材|P0|會員|`backend/inventory/interface/router.py:remove`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-016|`POST /ingredients/{id}/consume`|更新食材使用狀態|P0|會員|`backend/inventory/interface/router.py:consume`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-017|`GET /ingredients/expiring`|查詢即將到期食材|P0|會員|`backend/inventory/interface/router.py:expiring`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-018|`GET /ingredients/categories`|取得食材分類|P0|會員|`backend/inventory/interface/router.py:categories`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-019|`GET /ingredients/catalog`|搜尋食材品種字典|P2|會員|`backend/inventory/interface/router.py:catalog`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-020|`POST /ingredients/estimate-expiry`|估算保存期限|P1|會員|`backend/inventory/interface/router.py:estimate`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-021|`POST /ingredients/recognize`|辨識食材或收據|P1|會員|`backend/intake/interface/router.py:recognize`|200, 400, 401, 403, 413, 415, 500, 503|有程式／實機待驗|
+|API-022|`GET /kitchenware`|取得廚具清單|P0|會員|`backend/food_knowledge/interface/admin_router.py:tools`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-026|`GET /family/members`|取得家庭成員清單|P0|會員|`backend/household/router.py:list_members`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-027|`POST /family/members`|新增家庭成員|P0|會員|`backend/household/router.py:create_member`|201, 400, 401, 403, 500|有程式／實機待驗|
+|API-028|`PATCH /family/members/{id}`|修改家庭成員|P0|會員|`backend/household/router.py:patch_member`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-029|`DELETE /family/members/{id}`|刪除家庭成員|P0|會員|`backend/household/router.py:delete_member`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-030|`GET /shopping/items`|取得採買項目清單|P0|會員|`backend/shopping/router.py:list_items`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-031|`POST /shopping/items`|新增採買項目|P0|會員|`backend/shopping/router.py:create_item`|201, 400, 401, 403, 500|有程式／實機待驗|
+|API-032|`PATCH /shopping/items/{id}`|修改採買項目|P0|會員|`backend/shopping/router.py:patch_item`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-033|`DELETE /shopping/items/{id}`|刪除採買項目|P0|會員|`backend/shopping/router.py:delete_item`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-034|`GET /family/settings`|取得家庭人數設定|P0|會員|`backend/household/router.py:get_settings`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-035|`PUT /family/settings`|更新家庭人數設定|P0|會員|`backend/household/router.py:put_settings`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-036|`POST /recipes/recommendations`|AI 料理推薦|P0|會員|`backend/recipes/interface/router.py:recommend`|200, 400, 401, 403, 422, 500, 503|有程式／實機待驗|
+|API-037|`GET /recipes/{id}`|取得料理詳細步驟|P0|會員|`backend/recipes/interface/router.py:detail`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-038|`POST /recipes/{id}/complete`|完成料理並更新食材狀態|P0|會員|`backend/recipes/interface/router.py:complete`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-039|`GET /recipes/history`|取得料理紀錄|P2|會員|`backend/recipes/interface/router.py:history`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-040|`POST /shopping/from-recipe`|將缺少食材加入採買清單|P0|會員|`backend/shopping/router.py:from_recipe`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
+|API-041|`GET /shopping/prices`|查詢賣場價格|P0|公開|`backend/pricing/interface/router.py:public_prices`|200, 400, 500, 503|有程式／實機待驗|
+|API-042|`GET /notifications`|取得到期提醒|P0|會員|`backend/notifications/router.py:list_notifications`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-043|`PATCH /notifications/{id}`|更新通知已讀狀態|P2|會員|`backend/notifications/router.py:mark_read`|200, 400, 401, 403, 404, 500|有程式／實機待驗|
+|API-044|`POST /notifications/read-all`|全部標記已讀|P2|會員|`backend/notifications/router.py:read_all`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-045|`POST /admin/login`|管理者登入|P0|公開|`backend/identity/router.py:admin_login`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-046|`POST /admin/logout`|管理者登出|P0|管理者|`backend/identity/router.py:admin_logout`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-047|`GET /admin/members`|查詢註冊會員|P0|管理者|`backend/identity/router.py:admin_members`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-048|`GET /admin/logs`|查詢管理者操作紀錄|P0|管理者|`backend/identity/router.py:admin_logs`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-049|`GET /admin/categories`|查詢全部類別|P0|管理者|`backend/food_knowledge/interface/admin_router.py:list_categories`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-050|`POST /admin/categories`|新增類別|P0|管理者|`backend/food_knowledge/interface/admin_router.py:create_category`|201, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-051|`PATCH /admin/categories/{id}`|修改或停用類別|P0|管理者|`backend/food_knowledge/interface/admin_router.py:patch_category`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-052|`DELETE /admin/categories/{id}`|停用類別|P0|管理者|`backend/food_knowledge/interface/admin_router.py:disable_category`|200, 400, 401, 403, 404, 409, 500|有程式／實機待驗|
+|API-053|`GET /nutrition`|查詢食材營養資訊|P1|會員|`backend/nutrition/router.py:lookup`|200, 400, 401, 403, 500, 503|有程式／實機待驗|
+|API-054|`PUT /kitchenware/{id}/ownership`|前台勾選／取消擁有廚具|P0|會員|`backend/food_knowledge/interface/admin_router.py:ownership`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
+|API-055|`GET /admin/tools`|查詢廚具主檔|P0|管理者|`backend/food_knowledge/interface/admin_router.py:list_tools`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-056|`POST /admin/tools`|新增廚具|P0|管理者|`backend/food_knowledge/interface/admin_router.py:create_tool`|201, 400, 401, 403, 500, 409|有程式／實機待驗|
+|API-057|`PATCH /admin/tools/{id}`|修改廚具|P0|管理者|`backend/food_knowledge/interface/admin_router.py:patch_tool`|200, 400, 401, 403, 500, 404, 409|有程式／實機待驗|
+|API-058|`DELETE /admin/tools/{id}`|停用廚具|P0|管理者|`backend/food_knowledge/interface/admin_router.py:disable_tool`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
+|API-059|`POST /meal-plans`|產生並保存一週預算晚餐食譜|P0|會員|`backend/meal_planning/interface/router.py:create`|201, 400, 401, 403, 500, 422|有程式／實機待驗|
+|API-060|`GET /meal-plans/{id}`|取得已保存一週食譜|P0|會員|`backend/meal_planning/interface/router.py:get`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
+|API-061|`POST /meal-plans/{id}/shopping`|週食譜加入採買清單|P0|會員|`backend/meal_planning/interface/router.py:to_shopping`|200, 400, 401, 403, 500, 404|有程式／實機待驗|
+|API-062|`GET /admin/price-offers`|管理者讀取報價|P0|管理者（YAML 標會員）|`backend/pricing/interface/router.py:admin_list`|200, 400, 401, 403, 500|有程式／實機待驗|
+|API-063|`PUT /admin/price-offers`|管理者整批更新展示報價|P0|管理者（YAML 標會員）|`backend/pricing/interface/router.py:admin_replace`|200, 400, 401, 403, 500|有程式／實機待驗|
 
 
 ## Swagger 手動測試（先使用自己的測試 DB / 測試帳號）

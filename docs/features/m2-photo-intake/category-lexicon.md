@@ -20,7 +20,7 @@
 
 ## 2026-12-21 初版套用與回退
 
-- W2 服務執行只需一起套用 [公開投影](../../../backend/recognition_categories.py) 與 [詞表 JSON](../../../backend/m2/data/w2_recognition_categories.json)。Docker 既有後端建置會複製這兩個檔案。
+- W2 服務執行只需一起套用 [公開投影](../../../backend/intake/infrastructure/category_projection.py) 與 [詞表 JSON](../../../backend/m2/data/w2_recognition_categories.json)。Docker 既有後端建置會複製這兩個檔案。
 - [逐項回歸](../../../tests/test_w2_category_lexicon.py) 及 [匯出工具](../../../scripts/build_w2_category_lexicon.py) 可隨補充版本交付。前端暫存原型與 W2 既有交付 ZIP 不在套用範圍。
 - 回退時還原套用前的公開投影檔並移除新增 JSON。兩個檔案須一起套用或回退。
 - 常駐站只更新 API 為 `freshchef-w2-delivery-api:category-lexicon-v1`。套用前的 Compose 設定及公開投影檔存於站點目錄 `deployments/category-lexicon-v1`，原 API 映像 `freshchef-w2-delivery-api:verified` 也保留。回退時先還原部署快照內兩個執行檔案的變更和 Compose 設定，再僅重建 API 容器。

@@ -72,12 +72,19 @@ uv run python scripts/check_repository.py --require-locks --require-git
 cd frontend && npm run build
 ```
 
-PostgreSQL 整合測試：先 `docker compose -f compose.test.yaml up -d`，再用 `FRESHCHEF_PG_TEST=1 uv run pytest -q`。瀏覽器 E2E 見 [docs/operations/e2e.md](docs/operations/e2e.md)。在 Windows 上跑測試請設定 `PYTHONUTF8=1`，否則讀取中文檔案時會發生 cp950 解碼錯誤。
+PostgreSQL 整合測試：先 `docker compose -f compose.test.yaml up -d`，再用 `FRESHCHEF_PG_TEST=1 uv run pytest -q`。瀏覽器 E2E 見 [docs/operations/e2e.md](docs/operations/e2e.md)。在 Windows 上跑測試請設定 `PYTHONUTF8=1`（PowerShell：`$env:PYTHONUTF8=1`），否則讀取中文檔案時會發生 cp950 解碼錯誤。
+
+重構護欄也在 pytest 裡：`tests/test_layering.py` 強制 context 之間只經 `api.py` 溝通；`tests/test_api_snapshot.py` 與 `tests/test_models_equivalence.py` 比對路由表、OpenAPI hash 與 ORM schema 的 snapshot（`tests/fixtures/`）。刻意變更契約時才用 `uv run python scripts/api_snapshot.py --write`、`uv run python scripts/models_snapshot.py --write` 重建。架構說明見 [docs/architecture/](docs/architecture/README.md)。
 
 ## 目錄
 
 ```
-backend/      FastAPI 應用（backend.main:app）；backend/m2 是 vendored 的照片辨識子專案
+backend/      FastAPI 應用（backend.main:app），依 bounded context 分套件，根層只有 main.py 與 models.py
+  kernel/         共用底層：db、security、deps、envelope、errors（APIError、DomainError）、ratelimit、observability
+  integrations/   對外轉接：llm、mail、http
+  identity/ household/ food_knowledge/ inventory/ intake/ recipes/
+  meal_planning/ shopping/ pricing/ nutrition/ notifications/ ops/   各 context（對外只經 api.py）
+  m2/             vendored 的照片辨識子專案；data/ 為執行期資料
 frontend/     Vite + TypeScript 前端
 alembic/      資料庫 migration（0001 為 database/001_schema.sql 基線）
 database/     基線 schema、seed、食譜原始資料

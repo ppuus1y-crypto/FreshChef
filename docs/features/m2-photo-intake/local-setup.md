@@ -23,4 +23,4 @@ API-021 使用會員 Bearer、multipart file 和 consent=1，mode 為 food 或 r
 
 保留會員認證、外送同意、圖片驗證、供應商錯誤處理及無自動重送。
 
-**每日額度（2026-12-24 起）**：主站在真正呼叫 Gemini 前先扣次數，每位會員每天 `M2_DAILY_USER_LIMIT` 次（預設 20），全站每天 `M2_DAILY_GLOBAL_LIMIT` 次（預設 500），以台北日期計算、存在 `gemini_usage` 表（migration 0013）。超過時回 429 `M2_QUOTA_EXCEEDED`，不會送出圖片。未設定金鑰或未勾選同意時不扣次數；呼叫失敗或逾時不退回，因為費用可能已產生。Google 專案端的額度仍是最後一道防線。實作：`backend/recognition_quota.py`、`backend/recognition.py`。
+**每日額度（2026-12-24 起）**：主站在真正呼叫 Gemini 前先扣次數，每位會員每天 `M2_DAILY_USER_LIMIT` 次（預設 20），全站每天 `M2_DAILY_GLOBAL_LIMIT` 次（預設 500），以台北日期計算、存在 `gemini_usage` 表（migration 0013）。超過時回 429 `M2_QUOTA_EXCEEDED`，不會送出圖片。未設定金鑰或未勾選同意時不扣次數；呼叫失敗或逾時不退回，因為費用可能已產生。Google 專案端的額度仍是最後一道防線。實作：`backend/intake/infrastructure/quota.py`、`backend/intake/interface/router.py`。

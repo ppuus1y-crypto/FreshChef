@@ -52,16 +52,16 @@ stateDiagram-v2
 
 | 規則 | 實作 | 證據 |
 |---|---|---|
-| 辨識結果絕不自動入庫 | recognize 只寫 `OCRRecord`；入庫要另外呼叫 photo-intake | `backend/recognition.py:1,22-25`、`backend/ingredients.py:179-194` |
-| photo-intake 每頁一個交易，任一筆失敗整頁回滾；每批 1 到 6 筆 | `with authorized(...)` 包住整個迴圈；`Field(min_length=1,max_length=6)` | `backend/ingredients.py:179-194`、`backend/inventory_schemas.py:111-112` |
-| 別名去重：同義詞指向已存在的 remaining 批次，而且沒有明確效期時，不建立第二筆 | `canonical()` 比對既有批次 | `backend/ingredients.py:88-99` |
-| 效期來源：會員給 → `label`；系統估算 → `estimated`；都沒有 → `unknown` | `create_batch` 的分支 | `backend/ingredients.py:100-117` |
-| 衍生狀態：depleted 優先，沒有效期為 unknown，過期為 expired，`<= days` 為 expiring（days 只接受 1、3、5） | `expiry_status`、`days_value` | `backend/inventory_rules.py:138-145`、`backend/api/deps.py:12-14` |
-| 已用完不能改回有剩餘 | `transition()` | `backend/ingredients.py:249-252` |
-| 狀態變更寫稽核表 `ingredient_usage_logs`（raw SQL，ORM 未映射） | `change_stock_status` | `backend/ingredients.py:143-148` |
-| 完成料理冪等：同 `request_id` 不同內容回 409，相同回原結果；含過敏食材拒絕 | `complete()` | `backend/recipes.py:589-621` |
-| 一週菜單只扣抵 `expiry_source='label'` 的批次 | `fridge()` | `backend/weekly_stock.py:12-17` |
-| 買完入庫：鎖定採買列、驗證已勾選且名稱未改，經 `create_batch` 入庫後刪除採買列 | `restock()` | `backend/shopping_actions.py:43-68` |
+| 辨識結果絕不自動入庫 | recognize 只寫 `OCRRecord`；入庫要另外呼叫 photo-intake | `backend/intake/interface/router.py`、`backend/inventory/interface/router.py` |
+| photo-intake 每頁一個交易，任一筆失敗整頁回滾；每批 1 到 6 筆 | `with authorized(...)` 包住整個迴圈；`Field(min_length=1,max_length=6)` | `backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
+| 別名去重：同義詞指向已存在的 remaining 批次，而且沒有明確效期時，不建立第二筆 | `canonical()` 比對既有批次 | `backend/inventory/interface/router.py` |
+| 效期來源：會員給 → `label`；系統估算 → `estimated`；都沒有 → `unknown` | `create_batch` 的分支 | `backend/inventory/interface/router.py` |
+| 衍生狀態：depleted 優先，沒有效期為 unknown，過期為 expired，`<= days` 為 expiring（days 只接受 1、3、5） | `expiry_status`、`days_value` | `backend/inventory/domain/expiry.py`、`backend/kernel/deps.py` |
+| 已用完不能改回有剩餘 | `transition()` | `backend/inventory/interface/router.py` |
+| 狀態變更寫稽核表 `ingredient_usage_logs`（raw SQL，ORM 未映射） | `change_stock_status` | `backend/inventory/interface/router.py` |
+| 完成料理冪等：同 `request_id` 不同內容回 409，相同回原結果；含過敏食材拒絕 | `complete()` | `backend/recipes/interface/router.py` |
+| 一週菜單只扣抵 `expiry_source='label'` 的批次 | `fridge()` | `backend/meal_planning/application/stock.py` |
+| 買完入庫：鎖定採買列、驗證已勾選且名稱未改，經 `create_batch` 入庫後刪除採買列 | `restock()` | `backend/shopping/actions.py` |
 
 ---
 
@@ -78,9 +78,9 @@ sequenceDiagram
   participant FE as 前端 recognition.ts 與 photo-intake.ts
   participant NG as nginx
   participant MW as ResponseSafety 與 Observability middleware
-  participant RT as recognition.recognize
-  participant SEC as security.authorized
-  participant M2 as m2.team_recognition 與 m2_host
+  participant RT as intake router recognize
+  participant SEC as identity.authorized
+  participant M2 as m2.team_recognition 與 m2_acl
   participant GM as Gemini generateContent
   participant PG as PostgreSQL
 
@@ -121,7 +121,7 @@ sequenceDiagram
   RT-->>FE: 201 建立的庫存列
 ```
 
-證據：`backend/recognition.py:28-68`、`backend/recognition_quota.py`、`backend/m2_host.py:53-101`、`backend/m2/gemini_e_core.py:22,245`、`backend/m2/team_recognition.py:189-197`、`backend/ingredients.py:84-126,179-194`。一次 recognize 最多對 `users` 下 3 次 `FOR UPDATE`（驗證、額度預留、存證；未設金鑰或未同意時沒有額度預留），加上每個候選 1 次主檔查詢交易。
+證據：`backend/intake/interface/router.py`、`backend/intake/infrastructure/quota.py`、`backend/intake/infrastructure/m2_acl.py`、`backend/m2/gemini_e_core.py`、`backend/m2/team_recognition.py`、`backend/inventory/interface/router.py`。一次 recognize 最多對 `users` 下 3 次 `FOR UPDATE`（驗證、額度預留、存證；未設金鑰或未同意時沒有額度預留），加上每個候選 1 次主檔查詢交易。
 
 ### 6.2 一週菜單：草稿、換菜、確認
 
@@ -133,12 +133,12 @@ sequenceDiagram
   actor U as 會員
   participant FE as 前端 meal_plans.ts
   participant WK as weekly router
-  participant SEC as security.authorized
+  participant SEC as identity.authorized
   participant PG as PostgreSQL
-  participant PR as weekly_prices.live_prices
+  participant PR as price_cache.live_prices
   participant VOL as m6_markets volume
   participant BG as 背景刷新執行緒
-  participant PL as meal_plan_rules.build_plan
+  participant PL as planner.build_plan
   participant LLM as FallbackLLMClient
 
   U->>FE: 選週一, 預算, 人數, 排除不喜歡, 套用偏好
@@ -150,7 +150,7 @@ sequenceDiagram
   PR->>VOL: 讀 153 個食材 JSON 與 amis.json, 24 小時內有效
   opt 有超過 1 小時的檔案且距上次刷新超過 600 秒
     PR->>BG: 啟動 daemon thread
-    BG->>BG: shopping_live.compare 逐項, 原子寫入 tmp 後 replace
+    BG->>BG: live_markets.compare 逐項, 原子寫入 tmp 後 replace
   end
   PR-->>WK: offers, 空清單時回 503 PRICE_PENDING
   WK-->>SEC: 結束交易, 釋放鎖
@@ -186,7 +186,7 @@ sequenceDiagram
   end
 ```
 
-證據：`backend/weekly.py:57-58,66-107,110-164,167-214,231-252`、`backend/weekly_prices.py:100-135,145-187`、`alembic/versions/0012_draft_confirmation.py:13`。
+證據：`backend/meal_planning/interface/draft_router.py`、`backend/pricing/infrastructure/price_cache.py`、`alembic/versions/0012_draft_confirmation.py:13`。
 
 ### 6.3 今日推薦與食譜對話（含 LLM 退回）
 
@@ -198,11 +198,11 @@ sequenceDiagram
   actor U as 會員
   participant FE as 前端 recipes.ts
   participant RC as recipes router
-  participant SEC as security.authorized
+  participant SEC as identity.authorized
   participant PG as PostgreSQL
-  participant CH as recipe_chat.parse
+  participant CH as chat.parse
   participant SRC as TheMealDB 與 WebRecipeSource
-  participant RR as llm_rerank.choose
+  participant RR as rerank.choose
   participant FB as FallbackLLMClient
   participant GM as Gemini 文字
   participant OL as Ollama Qwen
@@ -241,7 +241,7 @@ sequenceDiagram
   RC-->>FE: recipes, note, ranked_by, preferences
 ```
 
-證據：`backend/recipes.py:234-291,307-456`、`backend/llm_rerank.py:95-114`、`backend/llm_client.py:136-194`、`backend/recipe_chat.py:61-69`、`backend/diets.py:184-195`、`backend/recipe_translate.py:22-32`。一次對話請求最多開 6 次以上 `authorized()` 交易，每次都對 `users` 下 `FOR UPDATE`。
+證據：`backend/recipes/interface/router.py`、`backend/recipes/application/rerank.py`、`backend/integrations/llm/client.py`、`backend/recipes/application/chat.py`、`backend/food_knowledge/domain/diets.py`、`backend/recipes/application/translate.py`。一次對話請求最多開 6 次以上 `authorized()` 交易，每次都對 `users` 下 `FOR UPDATE`。
 
 ### 6.4 即時比價
 
@@ -252,10 +252,10 @@ sequenceDiagram
   autonumber
   actor U as 會員
   participant FE as 前端 market.ts 或 shopping.ts
-  participant SA as shopping_actions.live_prices
-  participant SEC as security.authorized
+  participant SA as shopping.actions.live_prices
+  participant SEC as identity.authorized
   participant PG as PostgreSQL
-  participant SL as shopping_live.compare
+  participant SL as live_markets.compare
   participant POOL as ThreadPoolExecutor 10 執行緒
   participant HTML as 賣場 HTTPS
   participant PW as Playwright Chromium
@@ -284,7 +284,7 @@ sequenceDiagram
   SA-->>FE: 200 Cache-Control no-store
 ```
 
-證據：`backend/shopping_actions.py:16-22,26-49`、`backend/shopping_live.py:223-240,358-364,404-429`（`d7d56db` 之後新增快取與限流；其餘賣場抓取的行號以 `d7d56db` 為準：`218-265,282-319,342-385`）。`cancel()` 只能取消尚未開始的 future，已在執行的 Chromium 會跑到自己的逾時為止；請求執行緒最多阻塞約 20 秒。
+證據：`backend/shopping/actions.py`、`backend/pricing/infrastructure/live_markets.py`（`d7d56db` 之後新增快取與限流；其餘賣場抓取的行號以 `d7d56db` 為準：`218-265,282-319,342-385`）。`cancel()` 只能取消尚未開始的 future，已在執行的 Chromium 會跑到自己的逾時為止；請求執行緒最多阻塞約 20 秒。
 
 ---
 
