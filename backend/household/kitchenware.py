@@ -1,18 +1,18 @@
-"""API-022、049～052、054～058：會員廚具及後台主檔，停用保留歷史關聯。"""
+"""API-022、054～058：會員廚具與後台廚具主檔，停用保留歷史關聯。"""
 import json
 from typing import Annotated,Literal
 from fastapi import APIRouter,Query
 from sqlalchemy import select,delete,func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert
-from .kernel.envelope import ok,message
-from .identity.api import audit
-from .kernel.errors import fail
-from .kernel.security import invalid
-from .identity.api import authorized
-from .models import Kitchenware,UserKitchenware,FoodCategory
-from .inventory_schemas import Ownership,MasterCreate,MasterPatch
-from .kernel.deps import Ident, Member, Admin
+from ..kernel.envelope import ok,message  # noqa: F401
+from ..kernel.errors import fail
+from ..kernel.security import invalid
+from ..kernel.deps import Ident, Member, Admin
+from ..identity.api import audit, authorized
+from .models import Kitchenware,UserKitchenware
+from ..kernel.schemas import MasterCreate,MasterPatch
+from .schemas import Ownership
 
 router=APIRouter(prefix="/api/v1")
 
@@ -67,20 +67,6 @@ def mutate(model,claims,action,values,ident=None):
     except IntegrityError as exc:
         if getattr(exc.orig,"sqlstate",None)=="23505": fail(409,"CONFLICT","主檔名稱已存在（含停用項目）")
         raise
-
-@router.get("/admin/categories",operation_id="get_admin_categories")
-def list_categories(claims:Admin): return list_master(FoodCategory,claims,"list_categories")
-
-@router.post("/admin/categories",status_code=201,operation_id="post_admin_categories")
-def create_category(data:MasterCreate,claims:Admin): return mutate(FoodCategory,claims,"create_category",data.model_dump())
-
-@router.patch("/admin/categories/{id}",operation_id="patch_admin_categories_id")
-def patch_category(id:Ident,data:MasterPatch,claims:Admin): return mutate(FoodCategory,claims,"update_category",data.model_dump(exclude_unset=True),id)
-
-@router.delete("/admin/categories/{id}",operation_id="delete_admin_categories_id")
-def disable_category(id:Ident,claims:Admin):
-    mutate(FoodCategory,claims,"disable_category",{"active":False},id)
-    return message()
 
 @router.get("/admin/tools",operation_id="operation_API_055")
 def list_tools(claims:Admin): return list_master(Kitchenware,claims,"list_tools")

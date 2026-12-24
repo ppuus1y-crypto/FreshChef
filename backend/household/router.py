@@ -2,11 +2,11 @@
 from fastapi import APIRouter
 from sqlalchemy import select,delete
 from sqlalchemy.dialects.postgresql import insert
-from .kernel.envelope import ok,message
-from .kernel.errors import fail
-from .identity.api import authorized
-from .kernel.deps import Member,Ident
-from .household_schemas import FamilySettingsInput,MemberCreate,MemberPatch,KINDS
+from ..kernel.envelope import ok,message
+from ..kernel.errors import fail
+from ..identity.api import authorized
+from ..kernel.deps import Member,Ident
+from .schemas import FamilySettingsInput,MemberCreate,MemberPatch,KINDS
 from .models import FamilySettings,FamilyMember,MemberFoodRestriction
 
 router=APIRouter(prefix="/api/v1")

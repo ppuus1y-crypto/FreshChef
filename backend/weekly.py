@@ -24,7 +24,7 @@ from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetSho
 from .meal_plan_schemas import MealPlanInput
 from .models import Ingredient, Kitchenware, UserKitchenware, WeeklyMealDay, WeeklyMealPlan
 from .prices import get_offers
-from .recipes import restrictions_for
+from .household.api import restrictions_for
 from .kernel.errors import fail
 from .kernel.security import key
 from .identity.api import authorized

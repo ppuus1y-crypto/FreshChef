@@ -10,8 +10,9 @@ from .identity.api import authorized
 from .kernel.deps import Member,Ident
 from .ingredients import owned,cat_map,serialize,remaining_batches,change_stock_status
 from .inventory_rules import today_tw
-from .models import (Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestriction,
+from .models import (Kitchenware,UserKitchenware,
     Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCatalog,RecipeRating)
+from .household.api import restrictions_for  # noqa: F401  (also imported from here by older callers)
 from .recipe_schemas import RecipeRequest,ChatRequest,CompleteRecipe,RecipeRatingInput
 from .recipe_rules import (is_staple,is_aromatic,norm,conflict,rank_recipes,completion_hash,missing_ingredients,usable_tools,kitchenware_note,
     catalog_recipes,rank_group,by_group,spread,CATALOG_MODEL,CATALOG_VERSION,TO_TASTE,catalog_note)
@@ -31,13 +32,6 @@ from .preferences import catalog_key, annotate, features
 from .rating_store import profile_for, rating_for, save_rating, key_for
 
 router=APIRouter(prefix="/api/v1")
-
-def restrictions_for(s,uid,member_ids=None):
-    existing=set(s.scalars(select(FamilyMember.id).where(FamilyMember.user_id==uid)))
-    if member_ids and not set(member_ids)<=existing: invalid("成員不存在或不可存取")
-    q=select(MemberFoodRestriction).join(FamilyMember,FamilyMember.id==MemberFoodRestriction.member_id).where(FamilyMember.user_id==uid)
-    if member_ids: q=q.where(MemberFoodRestriction.member_id.in_(member_ids))
-    return [{"kind":r.kind,"name":r.name} for r in s.scalars(q.order_by(MemberFoodRestriction.id))]
 
 def stock_pool(s,uid,today):
     """推薦可用的庫存批次（有剩、沒過期、有到期日），依到期日排序；勾選食材時只能從這裡選。"""

@@ -7,7 +7,8 @@ from .kernel.security import invalid
 from .identity.api import authorized
 from .kernel.deps import Member,Ident
 from .models import RecipeCatalog,WeeklyMealPlan,Kitchenware,UserKitchenware
-from .recipes import restrictions_for, catalog_rows, snapshot, save_recipe, owned_recipe
+from .household.api import restrictions_for
+from .recipes import catalog_rows, snapshot, save_recipe, owned_recipe
 from .inventory_rules import today_tw
 from .preferences import legacy_key, features, annotate, catalog_key
 from .rating_store import profile_for, rating_for, save_rating

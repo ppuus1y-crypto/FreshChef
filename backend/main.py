@@ -12,8 +12,9 @@ from .identity.router import router as auth_router
 from .kernel.ratelimit import Limiter
 from .identity.avatar import router as avatar_router
 from .ingredients import router as ingredients_router
-from .masters import router as masters_router
-from .family import router as family_router
+from .household.kitchenware import router as kitchenware_router
+from .food_knowledge.interface.admin_router import router as food_categories_router
+from .household.router import router as family_router
 from .notifications import router as notifications_router
 from .recognition import router as recognition_router
 from .m2_host import build_service
@@ -58,7 +59,8 @@ def create_app(*, m2_service=None):
     app.include_router(avatar_router)
     app.include_router(recognition_router)
     app.include_router(ingredients_router)
-    app.include_router(masters_router)
+    app.include_router(kitchenware_router)
+    app.include_router(food_categories_router)
     app.include_router(family_router)
     app.include_router(notifications_router)
     app.include_router(recipes_router)

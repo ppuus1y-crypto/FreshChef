@@ -301,38 +301,6 @@
    "operation_id": "operation_API_054"
   },
   {
-   "path": "/api/v1/admin/categories",
-   "methods": [
-    "GET"
-   ],
-   "name": "list_categories",
-   "operation_id": "get_admin_categories"
-  },
-  {
-   "path": "/api/v1/admin/categories",
-   "methods": [
-    "POST"
-   ],
-   "name": "create_category",
-   "operation_id": "post_admin_categories"
-  },
-  {
-   "path": "/api/v1/admin/categories/{id}",
-   "methods": [
-    "PATCH"
-   ],
-   "name": "patch_category",
-   "operation_id": "patch_admin_categories_id"
-  },
-  {
-   "path": "/api/v1/admin/categories/{id}",
-   "methods": [
-    "DELETE"
-   ],
-   "name": "disable_category",
-   "operation_id": "delete_admin_categories_id"
-  },
-  {
    "path": "/api/v1/admin/tools",
    "methods": [
     "GET"
@@ -363,6 +331,38 @@
    ],
    "name": "disable_tool",
    "operation_id": "operation_API_058"
+  },
+  {
+   "path": "/api/v1/admin/categories",
+   "methods": [
+    "GET"
+   ],
+   "name": "list_categories",
+   "operation_id": "get_admin_categories"
+  },
+  {
+   "path": "/api/v1/admin/categories",
+   "methods": [
+    "POST"
+   ],
+   "name": "create_category",
+   "operation_id": "post_admin_categories"
+  },
+  {
+   "path": "/api/v1/admin/categories/{id}",
+   "methods": [
+    "PATCH"
+   ],
+   "name": "patch_category",
+   "operation_id": "patch_admin_categories_id"
+  },
+  {
+   "path": "/api/v1/admin/categories/{id}",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "disable_category",
+   "operation_id": "delete_admin_categories_id"
   },
   {
    "path": "/api/v1/family/members",

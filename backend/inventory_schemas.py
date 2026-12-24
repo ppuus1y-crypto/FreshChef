@@ -2,13 +2,12 @@
 from datetime import date
 import re
 from typing import Annotated, Literal
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
+from pydantic import Field, StringConstraints, field_validator, model_validator
 
-from .kernel.schemas import StrictBody  # noqa: F401  (re-exported)
+from .kernel.schemas import StrictBody, MasterName, MasterCreate, MasterPatch  # noqa: F401  (re-exported)
 
 ID=Annotated[int,Field(strict=True,ge=1,lt=2**63)]
 FoodName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=80)]
-MasterName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=40)]
 Storage=Literal["refrigerated","frozen","room_temperature"]
 Stock=Literal["remaining","depleted"]
 ExpirySource=Literal["label","estimated","unknown"]
@@ -112,18 +111,3 @@ class Estimate(StrictBody):
     opened_date: date|None=None
     shelf_life: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=40)]|None=None
     _dates=field_validator("purchase_date","opened_date",mode="before")(IngredientFields.parse_date.__func__)
-
-class MasterCreate(StrictBody):
-    name: MasterName
-
-class MasterPatch(StrictBody):
-    name: MasterName|None=None
-    active: bool|None=None
-    @model_validator(mode="after")
-    def nonempty(self):
-        if not self.model_fields_set or any(getattr(self,k) is None for k in self.model_fields_set):
-            raise ValueError("必須提供 name 或 active")
-        return self
-
-class Ownership(StrictBody):
-    owned: bool
