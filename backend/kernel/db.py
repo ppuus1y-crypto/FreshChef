@@ -27,3 +27,20 @@ def engine():
 def transaction():
     with Session(engine()) as session, session.begin():
         yield session
+
+from datetime import datetime
+from sqlalchemy import BigInteger, Boolean, DateTime, Identity, func
+from sqlalchemy.dialects.postgresql import CITEXT
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class MasterFields:
+    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
+    name: Mapped[str]=mapped_column(CITEXT,unique=True)
+    active: Mapped[bool]=mapped_column(Boolean,server_default="true")
+    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
+    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())

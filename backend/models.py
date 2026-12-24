@@ -1,141 +1,18 @@
-"""身分驗證相關 ORM；完整 29 表結構由 Alembic baseline 管理。"""
+"""ORM entry point. Models live in their bounded contexts and are re-exported at the bottom;
+recipes, shopping, nutrition and notifications are still defined here until those contexts are extracted.
+The full schema is managed by Alembic (baseline 0001 plus migrations)."""
 from datetime import datetime
 from sqlalchemy import BigInteger, String, Text, DateTime, ForeignKey, SmallInteger, Identity, func
-from sqlalchemy.dialects.postgresql import CITEXT
-from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column
+from .kernel.db import Base
 
-class Base(DeclarativeBase):
-    pass
 
-class User(Base):
-    __tablename__="users"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    email: Mapped[str]=mapped_column(CITEXT,unique=True)
-    password_hash: Mapped[str]=mapped_column(String(255))
-    display_name: Mapped[str]=mapped_column(String(100))
-    avatar_url: Mapped[str|None]=mapped_column(String(1000))
-    last_login: Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class Admin(Base):
-    __tablename__="admins"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    username: Mapped[str]=mapped_column(CITEXT,unique=True)
-    password_hash: Mapped[str]=mapped_column(String(255))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class SessionFields:
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    token_hash: Mapped[str]=mapped_column(String(64),unique=True)
-    expires_at: Mapped[datetime]=mapped_column(DateTime(timezone=True))
-    revoked_at: Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class UserSession(SessionFields, Base):
-    __tablename__="user_sessions"
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id",ondelete="RESTRICT"))
-
-class AdminSession(SessionFields, Base):
-    __tablename__="admin_sessions"
-    admin_id: Mapped[int]=mapped_column(ForeignKey("admins.id",ondelete="RESTRICT"))
-
-class PasswordReset(SessionFields, Base):
-    __tablename__="password_resets"
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id",ondelete="RESTRICT"))
-
-class FamilySettings(Base):
-    __tablename__="family_settings"
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id",ondelete="RESTRICT"),primary_key=True)
-    servings: Mapped[int]=mapped_column(SmallInteger,server_default="2")
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class AdminLog(Base):
-    __tablename__="admin_logs"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    admin_id: Mapped[int|None]=mapped_column(ForeignKey("admins.id",ondelete="RESTRICT"))
-    actor: Mapped[str]=mapped_column(String(254))
-    action: Mapped[str]=mapped_column(String(100))
-    result: Mapped[str]=mapped_column(String(30))
-    detail: Mapped[str|None]=mapped_column(Text)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-# Batch 02：既有 baseline 表的 ORM 對應，不建立或變更任何資料表。
 from datetime import date
 from sqlalchemy import Boolean, Date
 
-class MasterFields:
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    name: Mapped[str]=mapped_column(CITEXT,unique=True)
-    active: Mapped[bool]=mapped_column(Boolean,server_default="true")
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class FoodCategory(MasterFields,Base):
-    __tablename__="food_categories"
-
-class Kitchenware(MasterFields,Base):
-    __tablename__="kitchenware_catalog"
-
-class FoodCatalog(Base):
-    __tablename__="food_catalog"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    name: Mapped[str]=mapped_column(String(100))
-    default_unit: Mapped[str|None]=mapped_column(String(30))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class FoodCatalogCategory(Base):
-    __tablename__="food_catalog_categories"
-    catalog_id: Mapped[int]=mapped_column(ForeignKey("food_catalog.id"),primary_key=True)
-    category_id: Mapped[int]=mapped_column(ForeignKey("food_categories.id"),primary_key=True)
-
-class Ingredient(Base):
-    __tablename__="ingredients"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    catalog_id: Mapped[int|None]=mapped_column(ForeignKey("food_catalog.id"))
-    name: Mapped[str]=mapped_column(String(80))
-    storage: Mapped[str|None]=mapped_column(String(32))
-    batch_source: Mapped[str|None]=mapped_column(String(32))
-    review_pending: Mapped[bool]=mapped_column(Boolean,server_default="false")
-    shelf_life: Mapped[str|None]=mapped_column(String(40))
-    stock_status: Mapped[str]=mapped_column(String(32),server_default="remaining")
-    purchase_date: Mapped[date|None]=mapped_column(Date)
-    expiry_date: Mapped[date|None]=mapped_column(Date)
-    opened_date: Mapped[date|None]=mapped_column(Date)
-    expiry_source: Mapped[str]=mapped_column(String(32),server_default="unknown")
-    notes: Mapped[str|None]=mapped_column(Text)
-    deleted_at: Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-class IngredientCategory(Base):
-    __tablename__="ingredient_categories"
-    ingredient_id: Mapped[int]=mapped_column(ForeignKey("ingredients.id"),primary_key=True)
-    category_id: Mapped[int]=mapped_column(ForeignKey("food_categories.id"),primary_key=True)
-
-class UserKitchenware(Base):
-    __tablename__="user_kitchenware"
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"),primary_key=True)
-    kitchenware_id: Mapped[int]=mapped_column(ForeignKey("kitchenware_catalog.id"),primary_key=True)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 # Batch 03：家庭成員／飲食限制／站內提醒，沿用原有資料庫欄位。
-class FamilyMember(Base):
-    __tablename__="family_members"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    name: Mapped[str]=mapped_column(String(100))
-    notes: Mapped[str|None]=mapped_column(Text)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-    updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
-class MemberFoodRestriction(Base):
-    __tablename__="member_food_restrictions"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    member_id: Mapped[int]=mapped_column(ForeignKey("family_members.id"))
-    kind: Mapped[str]=mapped_column(String(32))
-    name: Mapped[str]=mapped_column(String(100))
 
 class Notification(Base):
     __tablename__="notifications"
@@ -248,13 +125,6 @@ class CookingHistory(Base):
     result_json: Mapped[dict]=mapped_column(JSONB)
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
-class OCRRecord(Base):
-    __tablename__="ocr_records"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    result_json: Mapped[dict]=mapped_column(JSONB)
-    status: Mapped[str]=mapped_column(String(30))
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 # Batch 05：採買及公開報價，原 schema/seed 不變。
 class ShoppingItem(Base):
@@ -268,19 +138,6 @@ class ShoppingItem(Base):
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
     updated_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
-class PriceComparison(Base):
-    __tablename__="price_comparisons"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    store: Mapped[str]=mapped_column(String(100))
-    product_name: Mapped[str]=mapped_column(String(200))
-    price: Mapped[Decimal]=mapped_column(Numeric(12,2))
-    currency: Mapped[str]=mapped_column(CHAR(3),server_default="TWD")
-    package_quantity: Mapped[Decimal]=mapped_column(Numeric(12,3))
-    unit: Mapped[str]=mapped_column(String(30))
-    source_type: Mapped[str]=mapped_column(String(32),server_default="demo")
-    source_url: Mapped[str|None]=mapped_column(String(1000))
-    observed_at: Mapped[datetime|None]=mapped_column(DateTime(timezone=True))
-    availability: Mapped[str]=mapped_column(String(32),server_default="unknown")
 
 # Batch 06：營養來源與週晚餐快照，沿用 Alembic 0001。
 class FoodNutrition(Base):
@@ -300,32 +157,18 @@ class FoodNutrition(Base):
     source_version: Mapped[str]=mapped_column(String(100))
     imported_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
-class WeeklyMealPlan(Base):
-    __tablename__="weekly_meal_plans"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    draft_signature: Mapped[str|None]=mapped_column(String(64), unique=True)
-    week_start: Mapped[date|None]=mapped_column(Date)
-    budget: Mapped[Decimal]=mapped_column(Numeric(12,2))
-    people: Mapped[int]=mapped_column(SmallInteger)
-    scope: Mapped[str]=mapped_column(String(32),server_default="dinner")
-    estimated_total: Mapped[Decimal]=mapped_column(Numeric(12,2))
-    days: Mapped[list]=mapped_column(JSONB)
-    purchases: Mapped[list]=mapped_column(JSONB)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
-
-
-
-class WeeklyMealDay(Base):
-    __tablename__ = "weekly_meal_plan_days"
-    plan_id: Mapped[int] = mapped_column(ForeignKey("weekly_meal_plans.id", ondelete="CASCADE"), primary_key=True)
-    day: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
-    meal: Mapped[dict] = mapped_column(JSONB)
-
 
 # M2 cost guard: one row per member per Taipei day, incremented before each Gemini call.
-class GeminiUsage(Base):
-    __tablename__ = "gemini_usage"
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
-    usage_date: Mapped[date] = mapped_column(Date, primary_key=True)
-    calls: Mapped[int] = mapped_column(Integer)
+
+# --- moved to bounded contexts (re-exported: alembic-less tooling, scripts and tests import backend.models) ---
+from .kernel.db import Base, MasterFields  # noqa: F401,E402
+from .identity.models import User, Admin, SessionFields, UserSession, AdminSession, PasswordReset, AdminLog  # noqa: F401,E402
+from .household.models import FamilySettings, FamilyMember, MemberFoodRestriction, UserKitchenware, Kitchenware  # noqa: F401,E402
+from .food_knowledge.infrastructure.models import FoodCategory, FoodCatalog, FoodCatalogCategory  # noqa: F401,E402
+from .inventory.infrastructure.models import Ingredient, IngredientCategory  # noqa: F401,E402
+from .intake.infrastructure.models import OCRRecord, GeminiUsage  # noqa: F401,E402
+from .meal_planning.infrastructure.models import WeeklyMealPlan, WeeklyMealDay  # noqa: F401,E402
+from .pricing.infrastructure.models import PriceComparison  # noqa: F401,E402
+# Still defined below until their contexts are extracted (a same-named recipes.py / shopping.py /
+# nutrition.py / notifications.py module blocks creating the package today): recipes, shopping,
+# nutrition, notifications.
