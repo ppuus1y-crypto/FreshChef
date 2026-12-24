@@ -77,3 +77,31 @@ def test_a_draft_is_rejected_when_a_day_is_no_longer_allowed():
     with pytest.raises(PlanChanged) as caught:
         plan.ensure_still_allowed(lambda day: day["title"] != "b")
     assert (caught.value.status, caught.value.code) == (422, "PLAN_CHANGED")
+
+
+# --- SavedRecipe ---------------------------------------------------------------------------------
+
+from backend.recipes.domain.recipe import IngredientLine, Recommendation, SavedRecipe  # noqa: E402
+
+
+def saved(**fields):
+    lines = [IngredientLine("高麗菜", 200, "克", True), IngredientLine("鹽", 1, "克", True)]
+    return SavedRecipe(7, "蛋炒飯", 2, "easy", lines, ["炒熟"], [1], id=5, **fields)
+
+
+def test_key_uses_the_catalog_key_or_falls_back_to_the_snapshot():
+    assert saved(preference_key="catalog:abc").key == "catalog:abc"
+    assert saved().key and saved().key != "catalog:abc"
+
+
+def test_ensure_preference_files_missing_key_and_features_once():
+    recipe = saved()
+    assert recipe.ensure_preference() is True
+    assert recipe.preference_key == recipe.key and recipe.preference_features == ["food:高麗菜"]
+    assert recipe.ensure_preference() is False
+
+
+def test_recommendation_drops_request_fields_that_must_not_be_stored():
+    rec = Recommendation.of(7, {"servings": 2, "exclude_titles": ["x"], "diets": ["素"]}, "m", "v", [])
+    assert rec.request == {"servings": 2} and rec.status == "empty"
+    assert Recommendation.of(7, {}, "m", "v", [object()]).status == "success"

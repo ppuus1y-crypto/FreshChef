@@ -1,5 +1,5 @@
 """Read side of inventory: list, dashboard and category lookups straight from SQL, bypassing the aggregate."""
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 
 from ...food_knowledge import api as food
 from ...kernel.security import invalid

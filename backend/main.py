@@ -3,7 +3,7 @@ from contextlib import asynccontextmanager
 import os
 from starlette.middleware.cors import CORSMiddleware
 from .kernel.settings import pages_origin
-from fastapi import FastAPI, Request
+from fastapi import FastAPI
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException

@@ -1,14 +1,12 @@
 """API-036～039：真實 LLM 推薦、會員食譜、交易式完成與料理日記。"""
 from fastapi import APIRouter, Depends, Query
 from collections import Counter
-from sqlalchemy import select, func
 from ...kernel.envelope import ok
 from ...kernel.errors import fail
 from ...kernel.security import invalid
 from ...identity.api import authorized
 from ...kernel.deps import Member, Ident
 from ...kernel.clock import today_tw
-from ..infrastructure.models import (Recipe, CookingHistory, RecipeCatalog, RecipeRating)
 from ...household.api import (restrictions_for)  # noqa: F401  (also imported from here by older callers)
 from .schemas import RecipeRequest, ChatRequest, CompleteRecipe, RecipeRatingInput
 from ..domain.rules import completion_hash
@@ -27,6 +25,7 @@ from ...food_knowledge.api import diets
 from ..domain.taste import catalog_key
 from ..infrastructure.rating_store import profile_for, rating_for, save_rating, key_for
 from ..application.candidates import (SEEN, candidates_for, catalog_row, details, held_back, main_blocked, owned_recipe, priority_ids, ranked_by, save_recipe, snapshot, unknown_words, unseen, use_external)
+from ..infrastructure.repositories import SqlCatalogRepository, SqlRatingRepository, SqlRecipeRepository
 from ..application.completion import complete_cooking
 from ..application.recommend import (GATE_NOTE, SETTINGS_SAID, VAGUE_STYLES, general_external, request_data, run, search_words, unowned_tools)
 
@@ -202,13 +201,9 @@ def catalog(claims:Member, cuisine: str|None = None, limit: int = Query(100, ge=
             offset: int = Query(0, ge=0), q: str|None = Query(None,max_length=80)):
     """讀取共用食譜並附上登入會員星等；支援分頁、菜名搜尋。"""
     with authorized(claims) as (s,u,_):
-        stmt=select(RecipeCatalog).order_by(RecipeCatalog.id)
-        if cuisine: stmt=stmt.where(RecipeCatalog.cuisine_tag==cuisine)
-        if q:
-            if "\x00" in q: invalid("q 不合法")
-            stmt=stmt.where(func.strpos(func.lower(RecipeCatalog.title),q.lower())>0)
+        if q and "\x00" in q: invalid("q 不合法")
         profile=profile_for(s,u.id)
-        rows=s.scalars(stmt.offset(offset).limit(limit))
+        rows=SqlCatalogRepository(s).page(cuisine=cuisine,query=q,offset=offset,limit=limit)
         result=[]
         for r in rows:
             key=catalog_key({"source":r.source,"external_id":r.external_id})
@@ -222,7 +217,7 @@ def catalog(claims:Member, cuisine: str|None = None, limit: int = Query(100, ge=
 @router.put("/recipe-catalog/{id}/rating",operation_id="put_recipe_catalog_rating")
 def rate_catalog(id:Ident,body:RecipeRatingInput,claims:Member):
     with authorized(claims) as (s,u,_):
-        r=s.get(RecipeCatalog,id)
+        r=SqlCatalogRepository(s).get(id)
         if r is None: fail(404,"NOT_FOUND","食譜不存在")
         key=catalog_key({"source":r.source,"external_id":r.external_id})
         old=rating_for(s,u.id,key)
@@ -244,11 +239,8 @@ def history(claims:Member):
     with authorized(claims) as (s,u,_):
         # 評價料理按最新評價排序，每道一筆。已完成紀錄仍保留每次料理；
         # 與已評價的同一道菜重疊時，合併成一張日記卡並標示是否煮過。
-        ratings=list(s.scalars(select(RecipeRating).where(RecipeRating.user_id==u.id)
-                    .order_by(RecipeRating.updated_at.desc(),RecipeRating.preference_key)))
-        completed=list(s.scalars(select(Recipe).join(CookingHistory,
-            (CookingHistory.recipe_id==Recipe.id)&(CookingHistory.user_id==Recipe.user_id))
-            .where(Recipe.user_id==u.id).order_by(CookingHistory.created_at.desc(),CookingHistory.id.desc())))
+        ratings=SqlRatingRepository(s).latest_first(u.id)
+        completed=SqlRecipeRepository(s).cooked(u.id)
         cooked_counts=Counter(key_for(r) for r in completed)
         rated_keys={r.preference_key for r in ratings}
         result=[{**details(s,owned_recipe(s,u.id,r.recipe_id)),"cooked":r.preference_key in cooked_counts,"cooked_count":cooked_counts[r.preference_key]}
