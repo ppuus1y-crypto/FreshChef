@@ -5,12 +5,12 @@ from fastapi import APIRouter,Query
 from sqlalchemy import select,delete,func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.dialects.postgresql import insert
-from .api.envelope import ok,message
+from .kernel.envelope import ok,message
 from .core.audit import audit
 from .security import authorized,fail,invalid
 from .models import Kitchenware,UserKitchenware,FoodCategory
 from .inventory_schemas import Ownership,MasterCreate,MasterPatch
-from .api.deps import Ident, Member, Admin
+from .kernel.deps import Ident, Member, Admin
 
 router=APIRouter(prefix="/api/v1")
 

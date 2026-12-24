@@ -1,7 +1,7 @@
 """家庭與通知輸入模型；維持原 YAML 欄位、欄位限制與 PATCH 行為。"""
 from typing import Annotated
 from pydantic import Field,StringConstraints,field_validator,model_validator
-from .inventory_schemas import StrictBody
+from .kernel.schemas import StrictBody
 
 Name=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=100)]
 KINDS={"allergens":"allergen","avoid_foods":"avoid","dislikes":"dislike"}

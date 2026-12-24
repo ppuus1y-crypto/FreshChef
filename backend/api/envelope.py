@@ -1,13 +1,5 @@
-"""Uniform success envelope for API responses: {"success": true, "data": ...}."""
-
-
-def ok(data):
-    return {"success":True,"data":data}
-
-
-def message(text="操作成功"):
-    return ok({"message":text})
-
-
-def utc(value):
-    return value.isoformat().replace("+00:00","Z") if value else None
+"""Compat alias: moved to backend.kernel.envelope. Same module object, so monkeypatch targets and
+string references (deploy/logging.json, tests) keep resolving. Remove when callers use the new path."""
+import sys
+from ..kernel import envelope as _m
+sys.modules[__name__] = _m

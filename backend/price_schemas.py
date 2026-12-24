@@ -2,7 +2,8 @@
 from decimal import Decimal
 from typing import Annotated,Literal
 from pydantic import Field,field_validator,model_validator
-from .inventory_schemas import StrictBody,FoodName
+from .kernel.schemas import StrictBody
+from .inventory_schemas import FoodName
 from .shopping_schemas import Unit,decimal_number
 
 class DemoOffer(StrictBody):

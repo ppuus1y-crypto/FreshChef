@@ -29,10 +29,19 @@ def test_shared_helpers_not_imported_from_routers():
     assert violations() == []
 
 
-def test_shared_layers_do_not_import_routers():
-    routers = {"auth", "ingredients", "masters", "recipes", "shopping", "weekly", "meal_plans", "prices"}
-    for package in ("api", "core"):
-        for file in (BACKEND / package).glob("*.py"):
-            for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
-                if isinstance(node, ast.ImportFrom) and node.level:
-                    assert (node.module or "").split(".")[0] not in routers, f"{package}/{file.name} imports router {node.module}"
+def test_kernel_depends_on_nothing_outside_kernel():
+    """kernel is the bottom layer: no feature module, no ORM models, no parent-package imports."""
+    kernel = BACKEND / "kernel"
+    local = {f.stem for f in kernel.glob("*.py")}
+    for file in kernel.glob("*.py"):
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom) and node.level:
+                assert node.level == 1, f"kernel/{file.name} imports from outside kernel: {'.' * node.level}{node.module}"
+                assert (node.module or "").split(".")[0] in local | {""}, f"kernel/{file.name} imports {node.module}"
+
+
+def test_compat_aliases_contain_no_logic():
+    """Old module paths that only forward to kernel must stay three-line aliases."""
+    for name in ("clock", "errors", "cloud", "http_safety", "observability", "db"):
+        text = (BACKEND / f"{name}.py").read_text(encoding="utf-8")
+        assert "sys.modules[__name__] = _m" in text and len(text.splitlines()) <= 8, name

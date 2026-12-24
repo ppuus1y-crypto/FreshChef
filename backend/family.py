@@ -2,9 +2,9 @@
 from fastapi import APIRouter
 from sqlalchemy import select,delete
 from sqlalchemy.dialects.postgresql import insert
-from .api.envelope import ok,message
+from .kernel.envelope import ok,message
 from .security import authorized,fail
-from .api.deps import Member,Ident
+from .kernel.deps import Member,Ident
 from .household_schemas import FamilySettingsInput,MemberCreate,MemberPatch,KINDS
 from .models import FamilySettings,FamilyMember,MemberFoodRestriction
 

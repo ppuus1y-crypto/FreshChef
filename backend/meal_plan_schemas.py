@@ -2,7 +2,7 @@
 from decimal import Decimal,InvalidOperation
 from typing import Annotated
 from pydantic import Field,field_validator
-from .inventory_schemas import StrictBody
+from .kernel.schemas import StrictBody
 
 class MealPlanInput(StrictBody):
     budget: Decimal

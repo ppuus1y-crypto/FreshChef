@@ -1,4 +1,5 @@
-"""Single source for repository-relative paths; avoids parents[N] arithmetic per module."""
-from pathlib import Path
-
-REPO_ROOT=Path(__file__).resolve().parents[2]
+"""Compat alias: moved to backend.kernel.paths. Same module object, so monkeypatch targets and
+string references (deploy/logging.json, tests) keep resolving. Remove when callers use the new path."""
+import sys
+from ..kernel import paths as _m
+sys.modules[__name__] = _m

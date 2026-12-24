@@ -270,7 +270,7 @@ def test_deployment_logging_config_and_rotation():
     import yaml
     conf=json.loads((ROOT/"deploy/logging.json").read_text())
     assert conf["loggers"]["uvicorn.access"]["handlers"]==["discard"]
-    assert conf["formatters"]["runtime_safe"]["()"]=="backend.observability.SafeRuntimeFormatter"
+    assert conf["formatters"]["runtime_safe"]["()"]=="backend.kernel.observability.SafeRuntimeFormatter"
     s=yaml.safe_load((ROOT/"compose.full.yaml").read_text())["services"]
     for name in ("api","web","migrate"):
         assert s[name]["logging"]=={"driver":"json-file","options":{"max-size":"10m","max-file":"3"}}

@@ -2,8 +2,8 @@
 import os,json,base64
 from urllib.parse import urlsplit
 from urllib.request import Request,build_opener,HTTPRedirectHandler,ProxyHandler
-from .errors import fail,APIError
-from .observability import observe_service
+from .kernel.errors import fail,APIError
+from .kernel.observability import observe_service
 
 MAX_RESPONSE=2*1024*1024
 class NoRedirect(HTTPRedirectHandler):

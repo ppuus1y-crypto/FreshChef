@@ -6,7 +6,7 @@
 import hashlib,logging
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
-from .db import transaction
+from .kernel.db import transaction
 from .ingredient_master import names as master_names
 from .master_lists import recipe_problems
 from .models import RecipeCatalog

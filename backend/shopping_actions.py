@@ -3,9 +3,9 @@ from fastapi import APIRouter, Request, Response
 from .inventory_schemas import FoodName
 from sqlalchemy import select
 from . import shopping_live
-from .api.envelope import ok
-from .api.deps import Member, Ident
-from .core.ratelimit import rate
+from .kernel.envelope import ok
+from .kernel.deps import Member, Ident
+from .kernel.ratelimit import rate
 from .ingredients import create_batch
 from .models import ShoppingItem
 from .security import authorized, fail, invalid

@@ -2,14 +2,14 @@
 from contextlib import asynccontextmanager
 import os
 from starlette.middleware.cors import CORSMiddleware
-from .cloud import pages_origin
+from .kernel.settings import pages_origin
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 import yaml
 from .auth import router as auth_router
-from .core.ratelimit import Limiter
+from .kernel.ratelimit import Limiter
 from .avatar import router as avatar_router
 from .ingredients import router as ingredients_router
 from .masters import router as masters_router
@@ -24,9 +24,9 @@ from .prices import router as prices_router
 from .nutrition import router as nutrition_router
 from .meal_plans import router as meal_plan_router
 from .security import APIError
-from .core.paths import REPO_ROOT
-from .http_safety import ResponseSafetyMiddleware, security_headers
-from .observability import Monitor, ObservabilityMiddleware
+from .kernel.paths import REPO_ROOT
+from .kernel.http_safety import ResponseSafetyMiddleware, security_headers
+from .kernel.observability import Monitor, ObservabilityMiddleware
 from .ops import router as ops_router, DatabaseProbe
 
 ROOT=REPO_ROOT

@@ -2,7 +2,8 @@
 from decimal import Decimal,InvalidOperation
 from typing import Annotated
 from pydantic import Field,StringConstraints,field_validator,model_validator
-from .inventory_schemas import StrictBody,FoodName,ID,Storage,IngredientFields,ExpirySource
+from .kernel.schemas import StrictBody
+from .inventory_schemas import FoodName,ID,Storage,IngredientFields,ExpirySource
 from datetime import date
 
 Unit=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=30)]

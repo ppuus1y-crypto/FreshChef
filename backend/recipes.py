@@ -3,9 +3,9 @@ from fastapi import APIRouter, Depends, Query
 from collections import Counter
 from sqlalchemy import select, func
 from pydantic import ValidationError
-from .api.envelope import ok
+from .kernel.envelope import ok
 from .security import authorized,invalid,fail
-from .api.deps import Member,Ident
+from .kernel.deps import Member,Ident
 from .ingredients import owned,cat_map,serialize,remaining_batches,change_stock_status
 from .inventory_rules import today_tw
 from .models import (Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestriction,
@@ -13,7 +13,7 @@ from .models import (Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestrict
 from .recipe_schemas import RecipeRequest,ChatRequest,CompleteRecipe,RecipeRatingInput
 from .recipe_rules import (is_staple,is_aromatic,norm,conflict,rank_recipes,completion_hash,missing_ingredients,usable_tools,kitchenware_note,
     catalog_recipes,rank_group,by_group,spread,CATALOG_MODEL,CATALOG_VERSION,TO_TASTE,catalog_note)
-from .clock import Clock,get_clock
+from .kernel.clock import Clock,get_clock
 from .llm_client import LLMClient,get_llm_client
 from .llm_rerank import choose,rule_reason,days_left,PROMPT_VERSION,RULE_MODEL
 from .recipe_sources import RecipeSource,get_recipe_source,SOURCE

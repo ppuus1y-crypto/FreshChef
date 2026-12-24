@@ -6,11 +6,11 @@ from fastapi import APIRouter, Depends, File, UploadFile
 from fastapi.responses import FileResponse
 from PIL import Image, ImageOps, UnidentifiedImageError
 from sqlalchemy import select
-from .api.envelope import ok
+from .kernel.envelope import ok
 from .auth import user_data
 from .security import Claims, authorized, require, fail, invalid
-from .core.paths import REPO_ROOT as ROOT
-from .db import transaction
+from .kernel.paths import REPO_ROOT as ROOT
+from .kernel.db import transaction
 from .models import User
 
 router=APIRouter()

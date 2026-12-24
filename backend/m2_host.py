@@ -4,7 +4,7 @@ import json
 import os
 from urllib.error import HTTPError
 
-from .db import transaction
+from .kernel.db import transaction
 from .models import FoodCatalog, FoodCatalogCategory, FoodCategory
 from .synonyms import canonical
 from sqlalchemy import select

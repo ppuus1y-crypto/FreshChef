@@ -3,8 +3,8 @@ from datetime import timedelta
 from typing import Literal
 from fastapi import APIRouter, Depends
 from sqlalchemy import select, delete, text, func
-from .api.deps import Member, Ident, QueryID, days_value, bool_query
-from .api.envelope import ok, message, utc
+from .kernel.deps import Member, Ident, QueryID, days_value, bool_query
+from .kernel.envelope import ok, message, utc
 from .security import authorized, invalid, fail, now
 from .models import Ingredient, IngredientCategory, FoodCategory, FoodCatalog, FoodCatalogCategory
 from .recognition_categories import OFFICIAL_CATEGORIES

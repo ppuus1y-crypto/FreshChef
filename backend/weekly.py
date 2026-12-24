@@ -15,10 +15,10 @@ from fastapi import APIRouter
 from pydantic import Field, field_validator
 from sqlalchemy import delete, select
 
-from .api.envelope import ok
-from .api.deps import Member
+from .kernel.envelope import ok
+from .kernel.deps import Member
 from .inventory_rules import today_tw
-from .inventory_schemas import StrictBody
+from .kernel.schemas import StrictBody
 from .llm_client import get_llm_client, LLMError
 from .meal_plan_rules import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
 from .meal_plan_schemas import MealPlanInput

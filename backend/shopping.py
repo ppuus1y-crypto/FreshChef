@@ -1,9 +1,9 @@
 """API-030～033、040；每次操作鎖定本人會員，且不影響庫存。"""
 from fastapi import APIRouter
 from sqlalchemy import select
-from .api.envelope import ok,message
+from .kernel.envelope import ok,message
 from .security import authorized,invalid,fail
-from .api.deps import Member,Ident
+from .kernel.deps import Member,Ident
 from .models import ShoppingItem,Recipe,RecipeIngredient
 from .shopping_schemas import ShoppingInput,ShoppingPatch,ShoppingFromRecipe
 from .synonyms import canonical

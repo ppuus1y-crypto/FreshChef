@@ -10,7 +10,7 @@ from urllib.error import HTTPError
 from urllib.parse import quote,urlsplit
 from urllib.request import Request,build_opener,ProxyHandler
 from .ai_provider import NoRedirect,strict_json
-from .observability import CURRENT,emit,utc_now
+from .kernel.observability import CURRENT,emit,utc_now
 
 MAX_RESPONSE=1024*1024
 

@@ -4,6 +4,8 @@ import re
 from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, field_validator, model_validator
 
+from .kernel.schemas import StrictBody  # noqa: F401  (re-exported)
+
 ID=Annotated[int,Field(strict=True,ge=1,lt=2**63)]
 FoodName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=80)]
 MasterName=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=40)]
@@ -12,18 +14,6 @@ Stock=Literal["remaining","depleted"]
 ExpirySource=Literal["label","estimated","unknown"]
 Status=Literal["expired","expiring","fresh","unknown","depleted"]
 Days=Literal[1,3,5]
-
-class StrictBody(BaseModel):
-    model_config=ConfigDict(extra="forbid",strict=True)
-
-    @field_validator("*",mode="before")
-    @classmethod
-    def legal_text(cls,v):
-        if isinstance(v,str):
-            if "\x00" in v:
-                raise ValueError("不可包含 NUL")
-            v.encode("utf-8")
-        return v
 
 class IngredientFields(StrictBody):
     name: FoodName|None=None

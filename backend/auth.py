@@ -7,10 +7,10 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
-from .api.envelope import ok, message, utc
+from .kernel.envelope import ok, message, utc
 from .core.audit import audit
-from .core.ratelimit import Limiter, rate  # noqa: F401  (re-exported: main.py and tests import them from here)
-from .db import transaction
+from .kernel.ratelimit import Limiter, rate  # noqa: F401  (re-exported: main.py and tests import them from here)
+from .kernel.db import transaction
 from .mail_provider import smtp_config, send_reset
 from .models import User, Admin, UserSession, PasswordReset, FamilySettings, AdminLog
 from .schemas import Register, Login, ForgotPassword, ResetPassword, UserUpdate, ChangePassword, AdminLogin

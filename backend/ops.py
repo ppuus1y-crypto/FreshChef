@@ -12,8 +12,8 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.responses import JSONResponse
 from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
-from .core.paths import REPO_ROOT
-from .db import database_url
+from .kernel.paths import REPO_ROOT
+from .kernel.db import database_url
 from .security import Claims, require, authorized
 from . import ai_provider, mail_provider
 

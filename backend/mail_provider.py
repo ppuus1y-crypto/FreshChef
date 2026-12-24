@@ -2,8 +2,8 @@
 import os,re,smtplib,ssl
 from dataclasses import dataclass,field
 from email.message import EmailMessage
-from .errors import fail
-from .observability import observe_service
+from .kernel.errors import fail
+from .kernel.observability import observe_service
 
 ADDRESS=re.compile(r'[^\s@<>\r\n]+@[^\s@<>\r\n]+\.[^\s@<>\r\n]+\Z')
 @dataclass(frozen=True)
