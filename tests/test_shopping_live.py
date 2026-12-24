@@ -1,7 +1,7 @@
 import pytest
 from pydantic import ValidationError
-from backend import shopping_live as live
-from backend.shopping_schemas import RestockInput
+from backend.pricing.infrastructure import live_markets as live
+from backend.shopping.schemas import RestockInput
 
 
 @pytest.mark.parametrize("keyword,title", [
@@ -39,7 +39,7 @@ def test_px_category_and_search(monkeypatch):
 
 
 def test_weekly_chicken_cut_prices():
-    from backend.weekly_prices import package
+    from backend.pricing.infrastructure.price_cache import package
     assert package("雞胸肉", "雞胸肉（去皮） 290g") == (290, "克")
     assert package("雞腿肉", "黃金雞腿排肉切片 250g") == (250, "克")
     assert package("雞胸肉", "去骨雞腿排 540g") is None

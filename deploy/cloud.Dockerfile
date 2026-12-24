@@ -21,7 +21,8 @@ COPY backend/ backend/
 COPY alembic/ alembic/
 COPY alembic.ini ./
 COPY database/ database/
-COPY docs/FreshChef_API_V1.3.5.yaml docs/
+COPY data/recipes/freshchef_catalog.json data/recipes/official_recipes.json data/recipes/
+COPY docs/FreshChef_API_V1.3.5.yaml docs/W2_M2_API.yaml docs/W2_PHOTO_INTAKE_API.yaml docs/
 COPY scripts/ scripts/
 COPY deploy/docker_runtime.py deploy/
 COPY deploy/cloud_start.py deploy/

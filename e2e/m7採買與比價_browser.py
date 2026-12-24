@@ -12,7 +12,7 @@ from playwright.sync_api import sync_playwright, expect
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT))
-from backend.db import database_url,transaction
+from backend.kernel.db import database_url, transaction
 from backend.main import create_app
 from backend.models import User,Recipe,RecipeIngredient,Ingredient,ShoppingItem
 from sqlalchemy import select, text

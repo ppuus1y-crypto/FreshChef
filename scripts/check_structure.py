@@ -18,6 +18,10 @@ EXTENSION_ROUTES={
     ("/recipe-catalog/{id}/rating","put"):"put_recipe_catalog_rating",
     ("/meal-plans/{id}/days/{day}/rating","put"):"put_meal_plan_day_rating",
     ("/meal-plans/preference-preview","post"):"post_meal_plan_preference_preview",
+    ("/shopping/repurchase","post"):"m7_repurchase",
+    ("/shopping/live-prices","get"):"m7_price_search",
+    ("/shopping/items/{id}/live-prices","get"):"m7_live_prices",
+    ("/shopping/restock","post"):"m7_restock",
 }
 # 原 60 項中只新增「選填欄位」的端點：路由與 operationId 不變（仍算原 60 項），擴充內容須記載於 docs/api_extensions.md。
 FIELD_EXTENSIONS={
@@ -63,8 +67,10 @@ def main():
     print("PASS 29 表名稱、欄位、外鍵、複合唯一鍵與索引/觸發器數量（靜態）")
     spec=operations(yaml.safe_load(source("docs/FreshChef_API_V1.3.5.yaml")))
     routes={}
-    for filename in ("backend/auth.py","backend/avatar.py","backend/ingredients.py","backend/masters.py","backend/family.py","backend/notifications.py","backend/recognition.py","backend/recipes.py","backend/shopping.py","backend/prices.py","backend/nutrition.py","backend/meal_plans.py"):
-        node=ast.parse(source(filename))
+    # Scan every backend module (vendored m2 excluded) so routers can move into sub-packages.
+    for file in sorted((ROOT/"backend").rglob("*.py")):
+        if "m2" in file.relative_to(ROOT/"backend").parts[:1]: continue
+        node=ast.parse(file.read_text(encoding="utf-8"))
         for f in ast.walk(node):
             if isinstance(f,(ast.FunctionDef,ast.AsyncFunctionDef)):
                 for d in f.decorator_list:
