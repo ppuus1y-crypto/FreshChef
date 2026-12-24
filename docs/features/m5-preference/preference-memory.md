@@ -67,7 +67,6 @@ macOS 同步驟，將 npm.cmd 改為 npm；已有環境依原 README 啟動。�
 
 ```powershell
 uv run --locked python scripts/check_structure.py
-uv run --locked python scripts/check_release_manifest.py
 uv run --locked pytest -q
 cd frontend
 npm.cmd run build

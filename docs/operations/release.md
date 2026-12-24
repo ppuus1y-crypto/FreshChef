@@ -5,7 +5,6 @@
 ## 1. 本批交付
 
 - 累積 Batch 01～15 完整 source ZIP（同時包含十二份原交接文件、歷史測試證據、原 60 API YAML、Postman、PostgreSQL migration、schema、seed、Python/Node 鎖檔）。
-- `RELEASE_MANIFEST.sha256`：除清單本身之外所有交付檔案的 SHA256 清單。ZIP 驗證可檢查精確檔案集合，解壓後檢查列出的檔案；此為完整性校驗，非簽章或來源身分保證。
 - `scripts/release_acceptance.py`：離線候選驗收、獨立 PG 驗收、本機 HTTP 唯讀 smoke，JSON 報告表明每項 PASS/FAIL/NOT_RUN，不能把「未執行」當通過。
 - `compose.demo.yaml`：完全獨立的期末演示環境，不使用原會員資料、原 .env、原 volume、不提供 AI/SMTP 假成功。
 - 本文件、[展示指南](../guides/demo.md)、[使用手冊](../guides/user-guide.md)、[發布門檻](release-gates.md)、[本地驗收證據](../archive/evidence/batch15/RESULTS.md)。
@@ -33,19 +32,12 @@ docker compose -f compose.yaml -f compose.full.yaml ps -a
 
 ```powershell
 uv run --no-project --python 3.12 python scripts/setup_dependencies.py --build
-uv run --locked python scripts/check_release_manifest.py
 uv run --locked python scripts/release_acceptance.py --profile offline
 ```
 
-驗收工具不會自動安裝依賴、不讀 Python .env、不啟用 DB/外部服務。對前端本機 .env 檔案會拒絕 build。七個檢查：清單、repo、原規格、pytest（只允許預期 10 個 PG skip）、Uvicorn HTTP、前端邏輯、正式編譯。每次寫出新的完整機器可讀摘要到 `test-results/release-offline-*.json`（忽略 Git）。未測項目記為 NOT_RUN，`release_ready:false` 是設計上的安全門檻。工具不保存 raw subprocess log；失敗時逐項執行對應指令自行排查，避免把含秘密的內容貼到團隊群組。
+驗收工具不會自動安裝依賴、不讀 Python .env、不啟用 DB/外部服務。對前端本機 .env 檔案會拒絕 build。六個檢查：repo、原規格、pytest（只允許預期 10 個 PG skip）、Uvicorn HTTP、前端邏輯、正式編譯。每次寫出新的完整機器可讀摘要到 `test-results/release-offline-*.json`（忽略 Git）。未測項目記為 NOT_RUN，`release_ready:false` 是設計上的安全門檻。工具不保存 raw subprocess log；失敗時逐項執行對應指令自行排查，避免把含秘密的內容貼到團隊群組。
 
-驗證收到的原始 ZIP，不需操作 DB：
-
-```powershell
-uv run --no-project --python 3.12 python scripts/check_release_manifest.py --zip "../FreshChef_AI_V1.3.5_Modern_Batch15.zip"
-```
-
-需在解壓根目錄執行，將上述 ZIP 路徑換成實際檔案位置。若修改原始碼，清單故意不再通過；不要手動改 hash 來掩蓋差異。日後團隊開發以 Git commit/tag/CI 追蹤，重新封裝時再由負責人產生新清單。
+> 2026-12-24 起已淘汰 `RELEASE_MANIFEST.sha256` 與 ZIP 驗證腳本（ZIP 交付時代的產物，CI 未檢查、也無人維護）。完整性改由 Git commit／tag 與 CI 保證。
 
 ## 4. 實機 PostgreSQL 驗收（只有測試環境）
 

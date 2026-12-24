@@ -28,9 +28,9 @@ REQUIRED = (
     "frontend/src/admin_status.ts", "tests/test_observability.py", "docs/operations/observability.md",
     "scripts/check_observability_runtime.py",
     "compose.demo.yaml", "scripts/demo_init.py", "scripts/demo_environment.py",
-    "scripts/release_acceptance.py", "scripts/release_pg_preflight.py", "scripts/check_release_manifest.py",
+    "scripts/release_acceptance.py", "scripts/release_pg_preflight.py",
     "tests/test_release.py", "docs/operations/release.md", "docs/guides/demo.md",
-    "docs/guides/user-guide.md", "docs/operations/release-gates.md", "RELEASE_MANIFEST.sha256",
+    "docs/guides/user-guide.md", "docs/operations/release-gates.md",
 )
 PRIVATE_DIRS = {".venv", "node_modules", "dist", "instance", "backups", "test-results",
                 "__pycache__", ".pytest_cache", ".local-data", ".idea", ".vscode", ".git"}
