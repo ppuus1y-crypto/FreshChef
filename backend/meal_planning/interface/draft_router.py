@@ -111,7 +111,7 @@ def price_inputs(session):
     return offers, load_catalog(session, offers, os.getenv("M6_LOCAL_DEMO") == "1")
 
 
-@router.post("/meal-plans/draft")
+@router.post("/meal-plans/draft",operation_id="post_meal_plans_draft")
 def draft(data: Draft, claims: Member):
     start = date.fromisoformat(data.week_start)
     with authorized(claims) as (s, user, _):
@@ -183,7 +183,7 @@ class Swap(Confirmation):
     day: int = Field(ge=1, le=7)
 
 
-@router.post("/meal-plans/swap")
+@router.post("/meal-plans/swap",operation_id="post_meal_plans_swap")
 def swap(data: Swap, claims: Member):
     with authorized(claims) as (s, user, _):
         payload = verified(data, user.id)
@@ -226,7 +226,7 @@ def trim_plan_history(session, user_id):
     ).execution_options(synchronize_session=False))
 
 
-@router.post("/meal-plans/confirm", status_code=201)
+@router.post("/meal-plans/confirm", status_code=201, operation_id="post_meal_plans_confirm")
 def confirm(data: Confirmation, claims: Member):
     with authorized(claims) as (s, user, _):
         payload = verified(data, user.id)
@@ -250,7 +250,7 @@ def confirm(data: Confirmation, claims: Member):
         return ok({"id": row.id})
 
 
-@router.get("/meal-plans/week/{start}")
+@router.get("/meal-plans/week/{start}",operation_id="get_meal_plans_week_start")
 def by_week(start: date, claims: Member):
     with authorized(claims) as (s, user, _):
         ident = s.scalar(select(WeeklyMealPlan.id).where(
@@ -258,7 +258,7 @@ def by_week(start: date, claims: Member):
         ).order_by(WeeklyMealPlan.created_at.desc(), WeeklyMealPlan.id.desc()).limit(1))
         return ok({"id": ident})
 
-@router.get("/meal-plans")
+@router.get("/meal-plans",operation_id="get_meal_plans")
 def history(claims: Member):
     with authorized(claims) as (s, user, _):
         query = (select(WeeklyMealPlan.id, WeeklyMealPlan.week_start, WeeklyMealPlan.created_at,

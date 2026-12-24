@@ -40,7 +40,15 @@ def list_rows(session, owner_id, category=None, keyword=None, storage=None, incl
     return list(session.scalars(q.order_by(Ingredient.id)))
 
 
+# The shopping context sits above inventory, so inventory cannot import it. The composition root (main.py)
+# registers the counter instead; without one the dashboard reports 0.
+_pending_counter = lambda session, owner_id: 0
+
+
+def set_pending_shopping_counter(counter):
+    global _pending_counter
+    _pending_counter = counter
+
+
 def pending_shopping_count(session, owner_id):
-    # TODO(shopping context): replace this cross-context SQL with shopping.api once that context exists.
-    return session.scalar(text("SELECT count(*) FROM shopping_items WHERE user_id=:uid AND checked=FALSE"),
-                          {"uid": owner_id})
+    return _pending_counter(session, owner_id)

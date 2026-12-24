@@ -10,6 +10,8 @@ from starlette.exceptions import HTTPException
 import yaml
 from .identity import api as identity_api
 from .household import api as household_api
+from .inventory import api as inventory_api
+from .shopping import api as shopping_api
 from .identity.router import router as auth_router
 from .kernel.ratelimit import Limiter
 from .identity.avatar import router as avatar_router
@@ -48,6 +50,7 @@ async def lifespan(app):
 
 # Wiring between contexts lives here, the composition root: a new member gets empty family settings.
 identity_api.on_member_registered(household_api.create_default_settings)
+inventory_api.set_pending_shopping_counter(shopping_api.pending_count)
 
 
 def create_app(*, m2_service=None):

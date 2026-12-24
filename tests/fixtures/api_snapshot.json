@@ -650,7 +650,7 @@
     "POST"
    ],
    "name": "draft",
-   "operation_id": null
+   "operation_id": "post_meal_plans_draft"
   },
   {
    "path": "/meal-plans/swap",
@@ -658,7 +658,7 @@
     "POST"
    ],
    "name": "swap",
-   "operation_id": null
+   "operation_id": "post_meal_plans_swap"
   },
   {
    "path": "/meal-plans/confirm",
@@ -666,7 +666,7 @@
     "POST"
    ],
    "name": "confirm",
-   "operation_id": null
+   "operation_id": "post_meal_plans_confirm"
   },
   {
    "path": "/meal-plans/week/{start}",
@@ -674,7 +674,7 @@
     "GET"
    ],
    "name": "by_week",
-   "operation_id": null
+   "operation_id": "get_meal_plans_week_start"
   },
   {
    "path": "/meal-plans",
@@ -682,7 +682,7 @@
     "GET"
    ],
    "name": "history",
-   "operation_id": null
+   "operation_id": "get_meal_plans"
   },
   {
    "path": "/openapi.yaml",

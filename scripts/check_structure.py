@@ -22,6 +22,11 @@ EXTENSION_ROUTES={
     ("/shopping/live-prices","get"):"m7_price_search",
     ("/shopping/items/{id}/live-prices","get"):"m7_live_prices",
     ("/shopping/restock","post"):"m7_restock",
+    ("/meal-plans/draft","post"):"post_meal_plans_draft",
+    ("/meal-plans/swap","post"):"post_meal_plans_swap",
+    ("/meal-plans/confirm","post"):"post_meal_plans_confirm",
+    ("/meal-plans/week/{start}","get"):"get_meal_plans_week_start",
+    ("/meal-plans","get"):"get_meal_plans",
 }
 # 原 60 項中只新增「選填欄位」的端點：路由與 operationId 不變（仍算原 60 項），擴充內容須記載於 docs/api_extensions.md。
 FIELD_EXTENSIONS={

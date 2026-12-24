@@ -278,3 +278,13 @@ M4 的 apply_preferences 已接上 M5 評價資料：關閉時不影響推薦排
 - 說明（`note` 的「因為家人不喜歡…」、`needed_restrictions`）用同一套比對，所以也照新範圍。花生／芝麻油的提醒只看過敏，不變。
 - 實作：`backend/recipes/domain/rules.py` 的 `disliked()`（要擋的詞與要先遮掉的別種食材）與 `conflict()`；週菜單、採買推薦也用 `conflict()`，一樣適用。
 - **過敏的肉（2026-12-24 核可）**：過敏某一種肉（豬肉、雞肉、牛肉、羊肉、鴨肉、鵝肉）時，照舊擋整組、品種與加工品（過敏豬肉擋排骨、培根、香腸、豬油；過敏牛肉擋牛絞肉、牛肉片、牛腱），但不再因為豬肉同義詞裡的「肉絲」「里肌肉」這類詞擋到別種肉：過敏牛肉不擋豬絞肉、豬肉片；過敏豬肉不擋雞腿、牛肉片、雞里肌肉。明確是別種肉的食材不比對，句子裡別種肉的名稱先遮掉。看不出是哪種肉的（「絞肉」「肉絲」「瘦肉片」）照舊擋；過敏只寫「絞肉」時全部照擋。蛋、蝦、大豆、乳品等其他過敏原不變，花生／芝麻油的提醒也不變。實作：`backend/recipes/domain/rules.py` 的 `animal()`、`_allergen_texts()`。
+
+## 一週菜單草稿端點（補登記）
+
+這 5 支端點早已存在，原先沒有 `operationId`，也沒有登記在這裡；現在補上，行為不變。草稿不寫入資料庫，回傳 `snapshot`（30 分鐘有效）與 HMAC 簽章 `signature`，只有確認才會保存。
+
+- `POST /api/v1/meal-plans/draft`（`post_meal_plans_draft`）：依預算、人數、廚具、忌口與庫存排出一週草稿。
+- `POST /api/v1/meal-plans/swap`（`post_meal_plans_swap`）：換掉草稿中的某一天，回傳新的 snapshot 與簽章。
+- `POST /api/v1/meal-plans/confirm`（`post_meal_plans_confirm`）：驗證簽章並保存；相同草稿重送回原結果（冪等）。
+- `GET /api/v1/meal-plans/week/{start}`（`get_meal_plans_week_start`）：取得指定週一開始的已保存計畫。
+- `GET /api/v1/meal-plans`（`get_meal_plans`）：列出會員已保存的計畫。
