@@ -1,10 +1,11 @@
 """M7 member operations. The original shopping endpoints retain their semantics."""
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from .inventory_schemas import FoodName
 from sqlalchemy import select
 from . import shopping_live
 from .api.envelope import ok
 from .api.deps import Member, Ident
+from .core.ratelimit import rate
 from .ingredients import create_batch
 from .models import ShoppingItem
 from .security import authorized, fail, invalid
@@ -12,6 +13,13 @@ from .shopping import merge_pending, owned, shopping_list
 from .shopping_schemas import RestockInput, ShoppingInput
 
 router = APIRouter(prefix="/api/v1")
+# Real fetches (cache misses) per member per minute; repeats served from cache are not counted.
+LIVE_FETCHES_PER_MINUTE = 20
+
+
+def limited_compare(request, user_id, name):
+    return shopping_live.compare_cached(
+        name, before_fetch=lambda: rate(request, "live_prices", str(user_id), LIVE_FETCHES_PER_MINUTE))
 
 
 @router.post("/shopping/repurchase", operation_id="m7_repurchase")
@@ -24,20 +32,21 @@ def repurchase(data: ShoppingInput, claims: Member):
 
 
 @router.get("/shopping/live-prices", operation_id="m7_price_search")
-def search_prices(keyword: FoodName, claims: Member, response: Response):
-    with authorized(claims):
-        pass
+def search_prices(keyword: FoodName, claims: Member, request: Request, response: Response):
+    with authorized(claims) as (_, u, _):
+        user_id = u.id
     response.headers["Cache-Control"] = "no-store"
-    return ok(shopping_live.compare(keyword))
+    return ok(limited_compare(request, user_id, keyword))
 
 
 @router.get("/shopping/items/{id}/live-prices",operation_id="m7_live_prices")
-def live_prices(id:Ident,claims:Member,response:Response):
+def live_prices(id:Ident,claims:Member,request:Request,response:Response):
     with authorized(claims) as (s,u,_):
         name=owned(s,u.id,id).name
+        user_id=u.id
     # Never hold the user lock or DB transaction during external I/O.
     response.headers["Cache-Control"] = "no-store"
-    return ok(dict(shopping_live.compare(name), keyword=name))
+    return ok(dict(limited_compare(request, user_id, name), keyword=name))
 
 
 @router.post("/shopping/restock",status_code=201,operation_id="m7_restock")

@@ -17,7 +17,7 @@
 | 方法與路徑 | operationId | 說明 |
 | --- | --- | --- |
 | POST /api/v1/shopping/repurchase | `m7_repurchase` | 以 `ShoppingInput`（`checked` 必須為 false）把品項併回待買清單，回傳合併後的採買清單 |
-| GET /api/v1/shopping/live-prices | `m7_price_search` | 查詢參數 `keyword`；即時查詢五家賣場，回應帶 `Cache-Control: no-store` |
+| GET /api/v1/shopping/live-prices | `m7_price_search` | 查詢參數 `keyword`；即時查詢五家賣場，回應帶 `Cache-Control: no-store`（指瀏覽器端；伺服器端對同關鍵字快取 15 分鐘）。每位會員每分鐘最多 20 次真正抓取，超過回 429 `RATE_LIMITED`；快取命中不計次 |
 | GET /api/v1/shopping/items/{id}/live-prices | `m7_live_prices` | 以本人採買項目名稱即時查價，回傳 `rows`、`selected`、`basis`、`observed_at`、`keyword` |
 | POST /api/v1/shopping/restock | `m7_restock` | `RestockInput`；把已買項目寫入庫存並移出採買清單，成功回 201 與 `created`、`ingredient_ids`，任一項失敗整批回滾 |
 

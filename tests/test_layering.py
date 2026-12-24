@@ -5,7 +5,7 @@ from pathlib import Path
 BACKEND = Path(__file__).resolve().parents[1] / "backend"
 # Names that live in the shared layers; importing them from a router module re-creates router->router coupling.
 SHARED = {
-    "auth": {"ok", "message", "utc", "audit"},
+    "auth": {"ok", "message", "utc", "audit", "Limiter", "rate"},
     "ingredients": {"Member", "Ident", "QueryID", "days_value", "bool_query"},
     "masters": {"Member", "Admin", "Ident"},
 }

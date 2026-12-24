@@ -9,6 +9,7 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash, check_password_hash
 from .api.envelope import ok, message, utc
 from .core.audit import audit
+from .core.ratelimit import Limiter, rate  # noqa: F401  (re-exported: main.py and tests import them from here)
 from .db import transaction
 from .mail_provider import smtp_config, send_reset
 from .models import User, Admin, UserSession, PasswordReset, FamilySettings, AdminLog
@@ -25,30 +26,6 @@ def user_data(user):
 
 def check_hash(row,candidate):
     return check_password_hash(row.password_hash if row else DUMMY_HASH,candidate) and row is not None
-
-class Limiter:
-    def __init__(self):
-        self.buckets=OrderedDict()
-        self.lock=Lock()
-    def consume(self,bucket,limit,window=60):
-        stamp=time.monotonic()
-        with self.lock:
-            q=self.buckets.setdefault(bucket,deque())
-            self.buckets.move_to_end(bucket)
-            while q and q[0]<=stamp-window:
-                q.popleft()
-            if len(q)>=limit:
-                return False
-            q.append(stamp)
-            while len(self.buckets)>10000:
-                self.buckets.popitem(last=False)
-            return True
-
-def rate(request,action,identity,limit=10,status=429):
-    lim=request.app.state.limiter
-    ip=request.client.host if request.client else "unknown"
-    if not lim.consume((action,"ip",ip),limit*5) or not lim.consume((action,"identity",identity.casefold()),limit):
-        fail(status,"RATE_LIMITED" if status==429 else "FORBIDDEN","嘗試次數過多，請稍後再試")
 
 @router.post("/auth/register",status_code=201,operation_id="post_auth_register")
 def register(data:Register):

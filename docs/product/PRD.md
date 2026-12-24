@@ -249,7 +249,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | FR-M4-06 | P1 | 對話飲食限制 20 種（素食五類、清真、潔食、孕期、痛風、無麩質等）；可疊加；「不能吃／過敏」記住、「不要」只管這次；不寫 DB 與 log | `POST /recipes/chat` | 8 | 完成；清真、潔食不等於認證 | `backend/diets.py`、`docs/features/m4-recommendation/diets.md` |
 | FR-M4-07 | P1 | 依人數換算份量；克、毫升取 5 的倍數，顆、匙取 0.5；「適量」不換算 | API-036、API-037、API-039、`POST /recipes/chat` | 10 | 完成 | `docs/api_extensions.md`「依人數換算食譜份量」；alembic `0007` |
 | FR-M4-08 | P0 | 共用食譜庫查詢與分批載入（limit 1～1000） | 擴充 `GET /recipe-catalog` | 8/catalog | 完成；W2 食譜庫 1,585 道＋官方來源 1,011 道（需執行匯入腳本），食譜未經人工試做 | `backend/recipes.py:496`、`scripts/import_recipe_library.py`、`scripts/import_official_recipes.py` |
-| FR-M4-09 | P2 | 食譜庫不足時上網找：Tavily 搜尋 → Gemini（失敗改本機 Qwen）整理 → 程式檢查忌口、廚具、菜系；符合規則者收錄為 `source=web_search` | API-036 | 9 | 部分：預設關閉；`compose.full.yaml` 未傳入 `WEB_RECIPES_ENABLED`、`TAVILY_API_KEY`、`OLLAMA_*`，Docker 模式等於停用；僅單機少量實測 | `backend/web_recipes.py`、`compose.full.yaml:35-62` |
+| FR-M4-09 | P2 | 食譜庫不足時上網找：Tavily 搜尋 → Gemini（失敗改本機 Qwen）整理 → 程式檢查忌口、廚具、菜系；符合規則者收錄為 `source=web_search` | API-036 | 9 | 部分：預設關閉；`compose.full.yaml` 已傳入 `WEB_RECIPES_ENABLED`、`TAVILY_API_KEY`、`OLLAMA_*`（預設仍關閉，在 `.env` 開啟才生效）；僅單機少量實測 | `backend/web_recipes.py`、`compose.full.yaml`、`tests/test_docker_deployment.py` |
 | FR-M4-10 | P2 | TheMealDB 外部食譜＋AI 翻譯；家中任何人有過敏、忌口或不喜歡時不搜尋外部食譜 | API-036 | 9 | 完成；預設關閉（`MEALDB_ENABLED=0`） | `backend/recipe_sources.py`、`backend/recipe_translate.py` |
 | FR-M4-11 | P0 | 食譜詳細、完成料理（逐筆確認食材狀態，交易＋`request_id` 防重送，過敏衝突禁止完成）、料理日記 | API-037 `GET /recipes/{id}`、API-038 `POST /recipes/{id}/complete`、API-039 `GET /recipes/history` | 10、11、21 | 完成 | `backend/recipes.py:561,584,588` |
 | FR-M4-12 | P2 | 少油少鹽：每人份油 ≤10 mL、鹽 ≤2 g、非油炸（參考值，非醫學標準） | API-036 `low_oil_low_salt` | 8 | 完成 | `backend/health_rules.py` |
@@ -277,7 +277,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | FR-M6-06 | P0 | 草稿為簽章快照，有效 30 分鐘，按確認才保存；失效回 400 `INVALID_DRAFT` | 擴充 `POST /meal-plans/confirm` | 16 | 完成；草稿簽章與 JWT 共用金鑰 | `backend/weekly.py:168-180,231` |
 | FR-M6-07 | P1 | 每會員最多保留 30 筆計畫（第 31 筆移除最早一筆）；依週取回、依時間列表 | 擴充 `GET /meal-plans`、`GET /meal-plans/week/{start}`；API-060 `GET /meal-plans/{id}` | 16 | 完成 | `backend/weekly.py:217,255,263`、`backend/meal_plans.py:102` |
 | FR-M6-08 | P0 | 已保存計畫轉採買：核對扣庫存後待買量、勾選與調整後加入 M7；不扣冰箱庫存 | API-061 `POST /meal-plans/{id}/shopping` | 17 | 完成 | `backend/meal_plans.py:106` |
-| FR-M6-09 | P2 | AI 調整候選順序；未啟用、逾時或輸出不可用時提示改用規則排程 | `POST /meal-plans/draft` | 16 | 完成；Docker 模式未傳入 LLM 環境變數 | `backend/weekly.py:22,78,153` |
+| FR-M6-09 | P2 | AI 調整候選順序；未啟用、逾時或輸出不可用時提示改用規則排程 | `POST /meal-plans/draft` | 16 | 完成（Docker 模式的 LLM 環境變數已傳入，預設關閉） | `backend/weekly.py:22,78,153` |
 | FR-M6-10 | P0 | 原契約一週預算晚餐（固定候選）保留可用 | API-059 `POST /meal-plans` | — | 完成；前端已改走 draft/confirm，不再呼叫此端點 | `backend/meal_plans.py:52-68`；`frontend/src/meal_plans.ts` 無 POST `/meal-plans` |
 
 ### 6.7 M7 採買與比價
@@ -287,7 +287,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | FR-M7-01 | P0 | 採買項目 CRUD；未買同名同單位合併取較大值，重送不倍增；勾選不改庫存 | API-030～033 `/shopping/items[/{id}]` | 12 | 完成 | `backend/shopping.py:24-43`、`backend/shopping_rules.py` |
 | FR-M7-02 | P0 | 從食譜缺料加入採買，使用者確認建議量；已有庫存的預設不選 | API-040 `POST /shopping/from-recipe` | 10、12 | 完成 | `backend/shopping.py:67` |
 | FR-M7-03 | P0 | 展示／verified 報價比價：只比同單位；整包數＝ceil(需求量／包裝量)，費用＝整包數×包價；demo 報價來源與觀測時間為 NULL，verified 必填 | API-041 `GET /shopping/prices` | 13、14 | 完成；seed 為合成報價 | `backend/prices.py:30` |
-| FR-M7-04 | P1 | 五家賣場即時查價（全聯、聖德科斯、萬家福、好市多、愛買）；可解析時列品名、價格、標示價、來源連結、觀測時間；無商品顯示「暫無報價」；回應不快取 | 擴充 `GET /shopping/live-prices`、`GET /shopping/items/{id}/live-prices` | 13 | 部分：爬取在請求路徑同步執行，好市多啟動 Chromium；共用 10 執行緒池；無結果快取、無每會員限流；只解析首頁不翻頁 | `backend/shopping_live.py:13-19,218-265,342-348`、`backend/shopping_actions.py:25-41` |
+| FR-M7-04 | P1 | 五家賣場即時查價（全聯、聖德科斯、萬家福、好市多、愛買）；可解析時列品名、價格、標示價、來源連結、觀測時間；無商品顯示「暫無報價」；回應 `no-store`（伺服器端對同關鍵字快取 15 分鐘） | 擴充 `GET /shopping/live-prices`、`GET /shopping/items/{id}/live-prices` | 13 | 部分：爬取仍在請求路徑同步執行，好市多啟動 Chromium、共用 10 執行緒池；已有 15 分鐘結果快取、每會員每分鐘 20 次真抓取上限、瀏覽器名額 8 秒逾時；只解析首頁不翻頁 | `backend/shopping_live.py`（`compare_cached`、`costco_cards`）、`backend/shopping_actions.py`（`limited_compare`）、`tests/test_live_price_guard.py` |
 | FR-M7-05 | P0 | 買完入庫：已選項目寫入庫存並移出清單，任一失敗整批回滾，回 201 | 擴充 `POST /shopping/restock` | 12 | 完成 | `backend/shopping_actions.py:42`；`batch_source=shopping_restock` |
 | FR-M7-06 | P2 | 再次採買（從已入庫項目加回清單） | 擴充 `POST /shopping/repurchase` | 12 | 完成 | `backend/shopping_actions.py:16` |
 | FR-M7-07 | P2 | verified 報價匯入（來源與觀測時間必填，預檢後匯入） | CLI `scripts/import_verified_prices.py` | — | 部分：只有 CLI，無真實授權資料（K08） | `backend/verified_price_rules.py` |
@@ -327,7 +327,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | NFR-PRI-02 | 隱私 | 照片外送前需逐張同意；不保存辨識原圖 | 完成；FR-M2-02、`docs/guides/user-guide.md` |
 | NFR-PRI-03 | 隱私 | 秘密只放伺服器環境變數；repo 不含 .env、真實帳密、DB dump | 完成；`docs/operations/known-issues.md`「交付安全核查」 |
 | NFR-PERF-01 | 效能 | 今日推薦 P95 回應時間 ≤ TBD 秒（規則模式）；LLM 模式另計 | 無基準。本機 Qwen 首次載入約 10～60 秒、之後每次約 2～3 秒，逾時預設 20 秒（`docs/features/m4-recommendation/ai-recipes-chat.md`） |
-| NFR-PERF-02 | 效能 | 即時比價不佔用 API 請求執行緒；結果快取 TTL TBD | 未做：見 FR-M7-04。建議改為背景工作＋快取（`docs/architecture/review-2026-12-24.md` §3.4，假設） |
+| NFR-PERF-02 | 效能 | 即時比價不佔用 API 請求執行緒；結果快取 TTL TBD | 部分：已有 15 分鐘快取與限流，但抓取仍佔用請求執行緒；完整做法是背景工作（`docs/architecture/review-2026-12-24.md` §3.4，假設） |
 | NFR-PERF-03 | 效能 | 同一會員的唯讀請求不互相序列化 | 未做：`authorized()` 每個請求對 users 下 `FOR UPDATE`（`backend/security.py:71-82`） |
 | NFR-AVL-01 | 可用性 | 任何外部服務（Gemini、Ollama、Tavily、TheMealDB、賣場、AMIS、SMTP）不可用時，核心流程（登入、庫存、規則推薦、採買）仍可用 | 完成；各 provider 預設關閉並有回退（`docs/features/m4-recommendation/ai-recipes-chat.md`「沒有安裝 AI 也能完整使用」） |
 | NFR-AVL-02 | 可用性 | 容器化部署：read_only、non-root、健康檢查、資料卷持久化；備份與還原可驗證 | 完成程式與 CI job；真實環境驗收待 G04、G07 |
@@ -373,7 +373,7 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 
 | 版本 | 範圍 | 退出條件 |
 |---|---|---|
-| V1.4-R1 成本與安全修正 | FR-M2-08 辨識用量上限；FR-M7-04 比價改背景工作＋快取＋限流；FR-M1-04 重設信附連結並改背景寄送；`compose.full.yaml` 改用 `env_file`（FR-M4-09、FR-M6-09） | 新增測試通過；正式環境可安全開啟 `GEMINI_API_KEY` |
+| V1.4-R1 成本與安全修正 | FR-M2-08 辨識用量上限（已完成）；FR-M7-04 比價快取＋限流（已完成）、改背景工作（未做）；FR-M1-04 重設信附連結並改背景寄送（未做）；`compose.full.yaml` 傳入 LLM／網路食譜環境變數（已完成，FR-M4-09、FR-M6-09） | 新增測試通過；正式環境可安全開啟 `GEMINI_API_KEY` |
 | V1.4-R2 結構重整 | `docs/architecture/review-2026-12-24.md` §5.5 S0–S9：gate 解耦、shared kernel、設定集中、模組切片；行為不變 | 每步 pytest、check_structure、PG 測試、OpenAPI diff 全綠 |
 | V1.4-R3 正式驗收 | G03–G11：隔離 PG 全套、Docker full＋demo、15 個 Chromium E2E、60 API 正負向與權限逐支核對、備份還原、外部服務真實驗證或明確停用 | 組長與驗收負責人簽核（handover/12 簽核模板） |
 | V1.3.6 | UI-022 Q 版生成、辨識歷史與修正表（FR-M2-10）、食材數量欄位（取代 FR-M3-09 備註解析）、FR-M4-13 份量比對 | 另版規格批准；不直接改 V1.3.5 契約 |
@@ -384,13 +384,13 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 | ID | 風險 | 影響 | 可能性 | 緩解 | 證據 |
 |---|---|---|---|---|---|
 | R-01 | Gemini 視覺呼叫無用量上限，任何登入會員可反覆觸發 | 成本失控 | 高（開啟金鑰即成立） | FR-M2-08；上限前不在正式環境設定金鑰 | `backend/m2_host.py:89` |
-| R-02 | 即時比價在請求路徑啟動 Chromium，共用 10 執行緒池 | API 執行緒耗盡、回應變慢 | 中 | 背景工作、TTL 快取、每會員限流、每家賣場 adapter | `backend/shopping_live.py:223-229,342` |
+| R-02 | 即時比價在請求路徑啟動 Chromium，共用 10 執行緒池 | API 執行緒耗盡、回應變慢 | 中（快取與限流已降低重複與濫用；單次抓取仍佔執行緒） | 背景工作、每家賣場 adapter（快取、每會員限流已完成） | `backend/shopping_live.py:223-229,342` |
 | R-03 | 賣場頁面改版或封鎖爬取 | 比價失效（顯示「暫無報價」） | 高 | 失敗記錄與告警；M6 回退 AMIS／參考價；評估授權資料源 | `docs/features/m7-shopping-pricing/integration.md` |
 | R-04 | 過敏與飲食限制以文字比對，可能漏判隱藏成分或新同義詞 | 使用者健康安全 | 中 | 規則只會更嚴；畫面提醒自行看成分；補 table-driven 測試；食材正規化目前有多份實作，合併時以 golden snapshot 審查 | `backend/allergen_tags.py`、`backend/diets.py`、`docs/architecture/review-2026-12-24.md` §1 #3 |
 | R-05 | LLM 幻覺、漏辨過敏、輸出格式錯 | 推薦錯誤 | 中 | LLM 只排序、理由由程式產生、Pydantic 驗證、失敗回退；辨識結果需人工確認 | K07；`backend/llm_rerank.py` |
 | R-06 | 食譜由 AI 撰寫或整理，未經人工試做；份量可能偏多 | 使用者體驗、可信度 | 中 | 畫面照實標示；偏多者提醒先少放 | `docs/features/m4-recommendation/w2-today-recommendation.md` |
 | R-07 | 第三方資料授權（TheMealDB 僅限開發與個人專案、政府教材著作權、農業部內容） | 公開上線受阻 | 中 | 上線前逐項確認；不符者下架或改來源 | 同上；`docs/features/m4-recommendation/ai-recipes-chat.md`「資料來源與授權」 |
-| R-08 | Docker 模式未傳入 LLM 與網路食譜環境變數，功能靜默關閉 | demo 與預期不符 | 高 | 改用 `env_file`；確認 demo 環境允許對外呼叫 | `compose.full.yaml:35-62` |
+| R-08 | ~~Docker 模式未傳入 LLM 與網路食譜環境變數，功能靜默關閉~~ 已修正：變數已傳入，預設關閉 | 在 `.env` 開啟後行為與預期一致 | 低 | 開啟前確認環境允許對外呼叫（內容會送到 Google／Tavily） | `compose.full.yaml`、`tests/test_docker_deployment.py` |
 | R-09 | 限流、監控、價格節流狀態在 process 內 | 多副本時防暴力破解與節流失效 | 低（目前單 process） | 移至共享儲存（PG 或 Redis） | K05；`backend/auth.py:33` |
 | R-10 | 「有程式」被誤認為「已驗收」 | 發布決策錯誤 | 中 | 狀態欄區分完成與實機驗收；遵守 release-gates 記錄格式 | `docs/operations/release-gates.md` §2 |
 | R-11 | 週菜單 legacy 與 draft/confirm 兩代實作寫同一張表 | 維護混淆、資料形狀不一 | 中 | 保留 API-059 契約，內部改呼叫新 planner | `docs/architecture/review-2026-12-24.md` §3.2 |
@@ -404,7 +404,7 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 | Q3 | Gemini 正式環境額度：每會員每日、全站每日上限 | 20／500，超過回 429 `M2_QUOTA_EXCEEDED` | AI 負責人 |
 | Q4 | 推薦與比價的 P95 目標、比價快取 TTL | 比價 15 分鐘 TTL | 整合負責人 |
 | Q5 | legacy `POST /meal-plans`（API-059）是否改呼叫新 planner？有無外部用戶端依賴舊回應形狀？ | 契約保留、內部換實作 | M6 負責人 |
-| Q6 | Docker 模式是否預設開啟 LLM 與網路食譜？demo 是否允許對外呼叫？ | 改 `env_file`，預設跟 `.env` | 組長 |
+| Q6 | demo 環境是否要開啟 LLM 與網路食譜（會對外呼叫）？ | 目前傳入後預設關閉；要開再於 `.env` 設定 | 組長 |
 | Q7 | 正式 DB 是否已匯入食藥署營養資料？ | 依 `docs/database/nutrition-sources.md` 流程匯入並記錄版本與 hash | 資料／DB 負責人 |
 | Q8 | 食材數量要不要成為正式欄位（取代備註「庫存：300克」）？ | V1.3.6 新增欄位，需另版契約 | M3 負責人 |
 | Q9 | 忘記密碼信是否改為附重設連結？SMTP 未設定時是否改回 200？ | 附連結；SMTP 檢查移到啟動時 | API 負責人 |

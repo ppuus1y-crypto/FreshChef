@@ -8,7 +8,8 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 import yaml
-from .auth import router as auth_router, Limiter
+from .auth import router as auth_router
+from .core.ratelimit import Limiter
 from .avatar import router as avatar_router
 from .ingredients import router as ingredients_router
 from .masters import router as masters_router

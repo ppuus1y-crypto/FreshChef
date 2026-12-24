@@ -1,6 +1,9 @@
 """Five-store online results are transient and never mixed with demo/verified rows."""
+import copy
 import json
-from threading import BoundedSemaphore
+import logging
+import time
+from threading import BoundedSemaphore, Lock
 import unicodedata
 import re
 from concurrent.futures import ThreadPoolExecutor, wait
@@ -9,6 +12,8 @@ from html.parser import HTMLParser
 from pathlib import Path
 from http.client import HTTPException, HTTPSConnection
 from urllib.parse import quote, urljoin, urlsplit
+
+log = logging.getLogger(__name__)
 
 SITES = {
     "全聯福利中心": "https://shop.pxgo.com.tw/hourArrive/category/{}",
@@ -222,29 +227,40 @@ def costco_cards(url, name):
     """Read rendered listings, excluding the separate per-unit price."""
     from playwright.sync_api import sync_playwright
 
-    with _browser_slots, sync_playwright() as playwright:
-        # The pinned Playwright build installs Chrome for Testing. Retain support
-        # for workstations that already use a system installation of Chrome.
-        bundled = Path(playwright.chromium.executable_path).is_file()
-        browser = playwright.chromium.launch(
-            channel="chromium" if bundled else "chrome", headless=True, timeout=6000
-        )
-        try:
-            page = browser.new_page()
-            page.goto(url, wait_until="domcontentloaded", timeout=9500)
-            cards = page.locator("li.product-list-item")
-            cards.locator('a[href*="/p/"]').first.wait_for(state="attached", timeout=9500)
-            rows = cards.evaluate_all("""items => items.map(el => {
-                const link = [...el.querySelectorAll('a[href*="/p/"]')]
-                    .find(a => a.innerText.trim());
-                const price = [...el.querySelectorAll('span.notranslate')]
-                    .find(s => s.innerText.trim().startsWith('$'));
-                return [link?.innerText.trim() || '', price?.innerText.trim() || '',
-                        !el.innerText.includes('缺貨'), link?.href || ''];
-            })""")
-            return [q for row in rows if (q := parse(name, row))]
-        finally:
-            browser.close()
+    # Bounded wait: never park a pool thread behind other browsers for the whole request.
+    if not _browser_slots.acquire(timeout=8):
+        log.warning("costco browser slots busy; skipping browser listing for %r", name)
+        return []
+    try:
+        with sync_playwright() as playwright:
+            return _costco_cards(playwright, url, name)
+    finally:
+        _browser_slots.release()
+
+
+def _costco_cards(playwright, url, name):
+    # The pinned Playwright build installs Chrome for Testing. Retain support
+    # for workstations that already use a system installation of Chrome.
+    bundled = Path(playwright.chromium.executable_path).is_file()
+    browser = playwright.chromium.launch(
+        channel="chromium" if bundled else "chrome", headless=True, timeout=6000
+    )
+    try:
+        page = browser.new_page()
+        page.goto(url, wait_until="domcontentloaded", timeout=9500)
+        cards = page.locator("li.product-list-item")
+        cards.locator('a[href*="/p/"]').first.wait_for(state="attached", timeout=9500)
+        rows = cards.evaluate_all("""items => items.map(el => {
+            const link = [...el.querySelectorAll('a[href*="/p/"]')]
+                .find(a => a.innerText.trim());
+            const price = [...el.querySelectorAll('span.notranslate')]
+                .find(s => s.innerText.trim().startsWith('$'));
+            return [link?.innerText.trim() || '', price?.innerText.trim() || '',
+                    !el.innerText.includes('缺貨'), link?.href || ''];
+        })""")
+        return [q for row in rows if (q := parse(name, row))]
+    finally:
+        browser.close()
 
 
 def fetch(store, name):
@@ -383,3 +399,32 @@ def compare(name, *, render_costco=True):
     return dict(rows=rows,selected=choice["store"] if choice else None,
                 basis="每 100g" if weighted else "依包裝",
                 observed_at=datetime.now(timezone.utc).isoformat())
+
+
+_CACHE_TTL = 900
+_CACHE_MAX = 200
+_cache = {}
+_cache_lock = Lock()
+
+
+def compare_cached(name, *, before_fetch=None):
+    """compare() with a 15-minute in-process cache for member-facing live lookups.
+
+    before_fetch runs only on a miss (the expensive path that scrapes five sites and may
+    start Chromium), so callers can rate-limit real fetches without penalising repeats.
+    """
+    key = "".join(unicodedata.normalize("NFKC", name).casefold().split())
+    now = time.monotonic()
+    with _cache_lock:
+        hit = _cache.get(key)
+        if hit and now - hit[0] < _CACHE_TTL:
+            return copy.deepcopy(hit[1])
+    if before_fetch:
+        before_fetch()
+    result = compare(name)
+    with _cache_lock:
+        _cache[key] = (time.monotonic(), result)
+        if len(_cache) > _CACHE_MAX:
+            for stale in sorted(_cache, key=lambda k: _cache[k][0])[:len(_cache) - _CACHE_MAX]:
+                del _cache[stale]
+    return copy.deepcopy(result)
