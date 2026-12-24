@@ -1,3 +1,25 @@
+## M6 一週菜單與報價快取
+
+### Docker 完整版
+
+在專案根目錄依下方說明設定 .env，至少填入 POSTGRES_USER、POSTGRES_PASSWORD 和 JWT_SECRET_KEY。先建立 instance/avatars，確認容器使用者 UID 10001 可寫入。若自行指定 DOCKER_AVATAR_HOST_DIRECTORY，請改用該目錄。
+
+```sh
+docker compose -f compose.yaml -f compose.full.yaml up -d --build --wait
+docker compose -f compose.yaml -f compose.full.yaml exec -T api python scripts/seed.py
+docker compose -f compose.yaml -f compose.full.yaml exec -T api python scripts/import_official_recipes.py --apply --all
+```
+
+後兩行用於全新開發資料庫，分別建立主檔與展示報價、匯入隨專案提供的食譜。已有資料的環境請先確認是否需要匯入。完整模式的 M6 使用行情快取，展示報價不參與即時估價。預設開啟 http://127.0.0.1:5173/ 註冊登入，設定家庭限制和已有廚具。
+
+一週食譜規劃會依人數、預算、廚具、飲食限制及可用報價產生七餐草稿。單日換菜會重算整週採買費用。確認後才儲存，保留最近 30 筆計畫與當時的報價。冰箱食材請設定標示效期，在備註單獨一行填「庫存：300克」或「庫存：6顆」。系統優先抵用用餐日仍有效的庫存，按剩餘需求比較買足所需的整包總價，不會直接變更庫存。可展開報價明細查看採用的商品、來源與觀測時間。缺少零售報價時部分品項採用農糧署批發行情或公告參考價。估價未含運費和會員優惠。
+
+完整模式的 API 啟動時會在背景查價。網站健康檢查通過時，第一輪報價可能仍在更新。請稍後重試排程，或先到賣場比價查詢單項商品。
+
+M6 使用專案專屬的 m6_markets 資料卷，重建 API 會保留快取。啟動及排程時檢查行情，超過一小時的報價可觸發更新，兩次排程觸發至少相隔十分鐘。查不到有效商品時保留該食材原有快取，超過 24 小時不再採用。請勿使用 down -v，該命令也會移除資料庫卷。
+
+可選設定寫入 .env，變更後重新執行上述 up 指令。好市多瀏覽器查價需搭配 M7 的 Chromium 整合版本。將 M6_MARKET_CACHE 設為空字串可切回原有資料庫報價模式。上述預設只套用於 compose.full.yaml，展示模式保留原有設定。
+
 > **最新更新（2026-12-18）｜W1：今日推薦、AI 排序、對話找食譜、依人數換算份量**
 > 從食譜資料庫推薦，並依食材齊全、廚具、即期食材排序；可選用本機 Qwen（Ollama）排序並附推薦理由，也可串接 TheMealDB；新增「用說的找食譜」對話框；食譜依人數換算份量。沒裝 AI 也能用（自動改用規則排序）。效期與庫存（M3）由負責同學實作，本分支不含。升級需先執行 `alembic upgrade head`。
 > 👉 [W1 更新說明](docs/UPDATE_W1_EXPIRY_MVP.md)｜[AI 推薦與食譜更新說明](docs/UPDATE_EXPIRY_AI_RECIPES.md)

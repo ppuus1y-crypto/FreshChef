@@ -9,7 +9,7 @@ import os
 from .weekly_catalog import canonical, load_catalog
 from .weekly_preferences import weekly_profile, blocked
 from .weekly_stock import fridge, applied
-from .weekly_prices import live_prices
+from .weekly_prices import live_prices, refreshing
 
 from fastapi import APIRouter
 from pydantic import Field, field_validator
@@ -140,6 +140,8 @@ def draft(data: Draft, claims: Member):
             count = 0
         fail(422, "LOW_BUDGET", f"{error}。目前預算可安排 {count} 天。")
     except NoFeasiblePlan as error:
+        if os.getenv("M6_MARKET_CACHE") and refreshing():
+            fail(422, "NO_FEASIBLE_PLAN", f"{error} 背景正在更新報價，請稍後再試或調整條件。")
         fail(422, "NO_FEASIBLE_PLAN", str(error))
     original = list(days)
     # Send only selected dish names in preference order, never the member rating history.

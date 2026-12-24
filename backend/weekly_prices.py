@@ -128,7 +128,24 @@ def read_cache(folder):
     return offers, ["amis", *stale]
 
 
+_refresh_lock = Lock()
+
+
+def refreshing():
+    return _refresh_lock.locked()
+
+
 def refresh(folder, names):
+    # A browser sweep may outlast the ten-minute refresh interval.
+    if not _refresh_lock.acquire(blocking=False):
+        return
+    try:
+        _refresh_batch(folder, names)
+    finally:
+        _refresh_lock.release()
+
+
+def _refresh_batch(folder, names):
     def update(name):
         try:
             if name == "amis":
@@ -149,7 +166,11 @@ def refresh(folder, names):
 def live_prices():
     global _next_refresh
     folder = Path(os.environ["M6_MARKET_CACHE"])
-    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        folder.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        _log.exception("M6 market cache unavailable")
+        return []
     offers, stale = read_cache(folder)
     with _guard:
         if stale and time.monotonic() >= _next_refresh:
