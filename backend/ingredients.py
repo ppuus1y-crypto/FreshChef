@@ -5,7 +5,9 @@ from fastapi import APIRouter, Depends
 from sqlalchemy import select, delete, text, func
 from .kernel.deps import Member, Ident, QueryID, days_value, bool_query
 from .kernel.envelope import ok, message, utc
-from .security import authorized, invalid, fail, now
+from .kernel.errors import fail
+from .kernel.security import invalid,now
+from .identity.api import authorized
 from .models import Ingredient, IngredientCategory, FoodCategory, FoodCatalog, FoodCatalogCategory
 from .recognition_categories import OFFICIAL_CATEGORIES
 from .inventory_rules import estimate_expiry as suggest_expiry, expiry_status, normalize_food_name, storage_rule, today_tw

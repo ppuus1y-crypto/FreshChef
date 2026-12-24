@@ -6,7 +6,9 @@ from fastapi import APIRouter,Request
 from starlette.datastructures import UploadFile
 from starlette.concurrency import run_in_threadpool
 from .kernel.deps import Member
-from .security import authorized,fail,invalid
+from .kernel.errors import fail
+from .kernel.security import invalid
+from .identity.api import authorized
 from .models import OCRRecord
 from .recognition_categories import project_recognition
 from .recognition_rules import MAX_FILE

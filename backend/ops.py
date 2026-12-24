@@ -14,7 +14,8 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 from .kernel.paths import REPO_ROOT
 from .kernel.db import database_url
-from .security import Claims, require, authorized
+from .kernel.security import Claims,require
+from .identity.api import authorized
 from .integrations.llm import openai_compat as ai_provider
 from .integrations.mail import smtp as mail_provider
 

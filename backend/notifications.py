@@ -5,7 +5,8 @@ from fastapi import APIRouter,Depends
 from sqlalchemy import case,and_,select,update
 from sqlalchemy.dialects.postgresql import insert
 from .kernel.envelope import ok,message,utc
-from .security import authorized,fail
+from .kernel.errors import fail
+from .identity.api import authorized
 from .kernel.deps import Member,Ident,days_value,bool_query
 from .inventory_rules import today_tw
 from .models import Ingredient,Notification

@@ -1,6 +1,4 @@
-"""Admin audit trail written in the caller's transaction."""
-from ..models import AdminLog
-
-
-def audit(session,ident,actor,action,result,detail=""):
-    session.add(AdminLog(admin_id=ident,actor=actor,action=action,result=result,detail=detail))
+"""Compat alias: the audit helper now lives in backend.identity.service."""
+import sys
+from ..identity import service as _m
+sys.modules[__name__] = _m

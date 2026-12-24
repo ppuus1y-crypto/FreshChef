@@ -25,7 +25,9 @@ from .meal_plan_schemas import MealPlanInput
 from .models import Ingredient, Kitchenware, UserKitchenware, WeeklyMealDay, WeeklyMealPlan
 from .prices import get_offers
 from .recipes import restrictions_for
-from .security import authorized, fail, key
+from .kernel.errors import fail
+from .kernel.security import key
+from .identity.api import authorized
 
 router = APIRouter()
 GROUPS = {

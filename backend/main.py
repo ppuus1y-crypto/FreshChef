@@ -8,9 +8,9 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException
 import yaml
-from .auth import router as auth_router
+from .identity.router import router as auth_router
 from .kernel.ratelimit import Limiter
-from .avatar import router as avatar_router
+from .identity.avatar import router as avatar_router
 from .ingredients import router as ingredients_router
 from .masters import router as masters_router
 from .family import router as family_router
@@ -23,7 +23,7 @@ from .shopping_actions import router as shopping_actions_router
 from .prices import router as prices_router
 from .nutrition import router as nutrition_router
 from .meal_plans import router as meal_plan_router
-from .security import APIError
+from .kernel.errors import APIError
 from .kernel.paths import REPO_ROOT
 from .kernel.http_safety import ResponseSafetyMiddleware, security_headers
 from .kernel.observability import Monitor, ObservabilityMiddleware

@@ -80,3 +80,51 @@ def test_domain_layers_are_pure():
             else:
                 continue
             assert not FORBIDDEN_IN_DOMAIN & set(names), f"{context}/domain/{file.name} imports {names}"
+
+
+NOT_CONTEXTS = {"kernel", "integrations", "api", "core", "m2", "data", "__pycache__"}
+
+
+def contexts():
+    return {d.name for d in BACKEND.iterdir() if d.is_dir() and (d / "__init__.py").exists() and d.name not in NOT_CONTEXTS}
+
+
+def cross_context_imports():
+    """(file, line, target) for every import of another context that does not go through its api module."""
+    known = contexts()
+    found = []
+    for file in sorted(BACKEND.rglob("*.py")):
+        parts = file.relative_to(BACKEND).parts
+        if parts[0] not in known:
+            continue
+        own = parts[0]
+        package = list(parts[:-1])
+        for node in ast.walk(ast.parse(file.read_text(encoding="utf-8"))):
+            if not (isinstance(node, ast.ImportFrom) and node.level):
+                continue
+            base = package[: len(package) - (node.level - 1)]
+            target = base + (node.module.split(".") if node.module else [])
+            if not target or target[0] not in known or target[0] == own:
+                continue
+            if len(target) == 1:                       # "from ..other import api"
+                imported = {a.name for a in node.names}
+                ok = imported == {"api"}
+            else:
+                ok = target[1] == "api" and len(target) == 2
+            if not ok:
+                found.append(f"{file.relative_to(BACKEND).as_posix()}:{node.lineno} -> {'.'.join(target)}")
+    return found
+
+
+def test_contexts_talk_only_through_api_modules():
+    """Another context's domain, infrastructure, models or router are private to that context."""
+    assert cross_context_imports() == []
+
+
+def test_the_cross_context_rule_catches_violations():
+    bad = BACKEND / "identity" / "_probe_violation.py"
+    bad.write_text("from ..household.models import FamilySettings" + chr(10), encoding="utf-8")
+    try:
+        assert any("_probe_violation" in line for line in cross_context_imports())
+    finally:
+        bad.unlink()
