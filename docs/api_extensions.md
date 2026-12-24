@@ -12,6 +12,17 @@
 - 查詢參數：`cuisine`（選填，依料理分類篩選）、`limit`（選填，1～1000，預設 100；W2 起食譜庫超過 800 道，上限由 200 調高）、`offset`（選填，預設 0，分批讀取用），依 `id` 排序。
 - 回應：`data` 為陣列，每筆含 `id`、`title`、`cuisine_tag`、`tags`、`ingredients`、`steps`、`source_text`、`required_kitchenware`、`servings`、`minutes`、`difficulty`、`source`、`source_url`、`source_license`。
 
+### M7 採買與比價（operationId `m7_*`）
+
+| 方法與路徑 | operationId | 說明 |
+| --- | --- | --- |
+| POST /api/v1/shopping/repurchase | `m7_repurchase` | 以 `ShoppingInput`（`checked` 必須為 false）把品項併回待買清單，回傳合併後的採買清單 |
+| GET /api/v1/shopping/live-prices | `m7_price_search` | 查詢參數 `keyword`；即時查詢五家賣場，回應帶 `Cache-Control: no-store` |
+| GET /api/v1/shopping/items/{id}/live-prices | `m7_live_prices` | 以本人採買項目名稱即時查價，回傳 `rows`、`selected`、`basis`、`observed_at`、`keyword` |
+| POST /api/v1/shopping/restock | `m7_restock` | `RestockInput`；把已買項目寫入庫存並移出採買清單，成功回 201 與 `created`、`ingredient_ids`，任一項失敗整批回滾 |
+
+細節見 `docs/features/m7-shopping-pricing/integration.md`。這四支在 2026-12-24 前已上線，但舊版 `check_structure.py` 只掃描固定的 12 個 router 檔，漏掉了 `backend/shopping_actions.py`，因此直到本次才補登記。
+
 ## POST /api/v1/recipes/recommendations：AI 未設定時改由食譜資料庫推薦
 
 - AI 停用（`AI_ENABLED` 不是 `1`）或缺少設定時，不再回 503，而是從 `recipe_catalog` 產生推薦。回應格式與 AI 推薦完全相同（與 GET /recipes/{id} 一致），仍可接著完成料理、寫入日記。
