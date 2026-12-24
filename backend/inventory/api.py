@@ -22,6 +22,12 @@ def remaining_batches(session, owner_id, *, include_expired=True, today=None) ->
     return services(session).repo.remaining(owner_id, include_expired=include_expired, today=today)
 
 
+def expiring_batches(session, owner_id, cutoff) -> list[StockBatch]:
+    """Remaining batches whose known expiry is on or before ``cutoff`` (expired ones included), by id.
+    Category links are not loaded."""
+    return services(session).repo.expiring(owner_id, cutoff)
+
+
 def lock_batch(session, owner_id, batch_id) -> StockBatch:
     """One of the owner's batches under a row lock; raises BatchNotFound (404) otherwise."""
     return use_cases.lock_batch(services(session), owner_id, batch_id)

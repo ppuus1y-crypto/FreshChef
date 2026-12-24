@@ -7,23 +7,11 @@ from sqlalchemy.orm import Mapped, mapped_column
 from .kernel.db import Base
 
 
-from datetime import date
-from sqlalchemy import Boolean, Date
+from sqlalchemy import Boolean
 
 
 # Batch 03：家庭成員／飲食限制／站內提醒，沿用原有資料庫欄位。
 
-
-class Notification(Base):
-    __tablename__="notifications"
-    id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
-    user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
-    ingredient_id: Mapped[int]=mapped_column(ForeignKey("ingredients.id"))
-    type: Mapped[str]=mapped_column(String(32))
-    message: Mapped[str]=mapped_column(String(500))
-    read: Mapped[bool]=mapped_column(Boolean,server_default="false")
-    expiry_date: Mapped[date]=mapped_column(Date)
-    created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 # Batch 04：料理推薦、完成與辨識結果；仍使用原 29 表基線。
 from sqlalchemy import Integer, Numeric, CHAR, Index, ForeignKeyConstraint, CheckConstraint
@@ -154,5 +142,6 @@ from .intake.infrastructure.models import OCRRecord, GeminiUsage  # noqa: F401,E
 from .meal_planning.infrastructure.models import WeeklyMealPlan, WeeklyMealDay  # noqa: F401,E402
 from .pricing.infrastructure.models import PriceComparison  # noqa: F401,E402
 from .nutrition.models import FoodNutrition  # noqa: F401,E402
+from .notifications.models import Notification  # noqa: F401,E402
 # Still defined below until their contexts are extracted (a same-named recipes.py / shopping.py /
-# notifications.py module blocks creating the package today): recipes, shopping, notifications.
+# recipes.py / shopping.py module blocks creating the package today): recipes, shopping.

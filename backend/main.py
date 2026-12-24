@@ -15,7 +15,7 @@ from .inventory.interface.router import router as ingredients_router
 from .household.kitchenware import router as kitchenware_router
 from .food_knowledge.interface.admin_router import router as food_categories_router
 from .household.router import router as family_router
-from .notifications import router as notifications_router
+from .notifications.router import router as notifications_router
 from .recognition import router as recognition_router
 from .m2_host import build_service
 from .recipes import router as recipes_router

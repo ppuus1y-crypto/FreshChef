@@ -19,7 +19,7 @@ def test_family_and_notifications(monkeypatch):
     client=TestClient(create_app())
     today=today_tw()
     # 固定本次測試日，避免剛好跨台灣午夜造成結果不穩定。
-    monkeypatch.setattr("backend.notifications.today_tw",lambda:today)
+    monkeypatch.setattr("backend.notifications.router.today_tw",lambda:today)
     def call(method,path,status=200,data=None,token=None):
         r=client.request(method,"/api/v1"+path,json=data,headers={"Authorization":"Bearer "+token} if token else {})
         assert r.status_code==status,(method,path,r.status_code,r.text)

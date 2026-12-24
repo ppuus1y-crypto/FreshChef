@@ -50,9 +50,5 @@ class MemberPatch(FamilyFields):
             raise ValueError("PATCH 不可為空")
         return self
 
-class NotificationUpdate(StrictBody):
-    read: bool
-
-
 class Ownership(StrictBody):
     owned: bool

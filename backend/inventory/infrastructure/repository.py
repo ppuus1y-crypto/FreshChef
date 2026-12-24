@@ -42,6 +42,14 @@ class SqlStockBatchRepository:
         cats = self._categories([row.id for row in rows])
         return [mapper.to_domain(row, cats[row.id]) for row in rows]
 
+    def expiring(self, owner_id, cutoff: date) -> list[StockBatch]:
+        """Remaining batches with a known expiry on or before ``cutoff`` (already expired ones included), by id."""
+        rows = list(self.session.scalars(select(Ingredient).where(
+            Ingredient.user_id == owner_id, Ingredient.deleted_at.is_(None),
+            Ingredient.stock_status == "remaining", Ingredient.expiry_date.is_not(None),
+            Ingredient.expiry_date <= cutoff).order_by(Ingredient.id)))
+        return [mapper.to_domain(row, []) for row in rows]
+
     def add(self, batch: StockBatch) -> StockBatch:
         row = mapper.new_row(batch)
         self.session.add(row)
