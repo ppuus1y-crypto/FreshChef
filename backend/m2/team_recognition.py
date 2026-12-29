@@ -69,7 +69,7 @@ class TeamRecognition:
     def __init__(self, intake_adapter=None):
         self.adapter = intake_adapter or IntakeAdapter()
 
-    def adapt(self, report, *, lookup_catalog=None):
+    def adapt(self, report, *, lookup_catalog=None, lookup_catalog_exact=None):
         recognition = self.adapter.adapt_record(report, variant="E")
         if recognition["error"]:
             return _unavailable()
@@ -97,7 +97,22 @@ class TeamRecognition:
                 lookup_name = candidate_reference_name(candidate)
                 can_lookup = (lookup_name is not None and valid_name and candidate["mapping_status"] != "ambiguous"
                               and (classification["name"] is not None or classification["category"] is None))
-                match = lookup_catalog(lookup_name) if lookup_catalog is not None and can_lookup else None
+                match = None
+                if lookup_catalog_exact is not None:
+                    # 主檔原名優先。可讀的正規名稱才可作第二次精確查詢，歧義詞不借用其他品名。
+                    original_name = candidate["original_name"]
+                    if _valid_name(original_name):
+                        match = lookup_catalog_exact(original_name)
+                    if match is None and can_lookup:
+                        # 顯示名可與內部參照名不同，例如大蒜／蒜頭。
+                        names = dict.fromkeys((lookup_name, display_name, classification["name"]))
+                        for name in names:
+                            if name and name != original_name:
+                                match = lookup_catalog_exact(name)
+                                if match is not None:
+                                    break
+                elif lookup_catalog is not None and can_lookup:
+                    match = lookup_catalog(lookup_name)
                 candidate["catalog_id"] = match.catalog_id if match is not None else None
                 candidate["category_ids"] = list(match.category_ids) if match is not None else []
             # 原始證據維持每個順位，只有公開投影會合併同名。

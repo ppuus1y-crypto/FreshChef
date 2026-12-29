@@ -57,8 +57,10 @@ def build_service(*, api_key=None, model=None, transport=post_gemini_json):
     except ValueError:
         model = None
 
-    def lookup_catalog(name):
-        """Resolve known M2 names and aliases against the shared food master."""
+    def lookup_catalog_exact(name):
+        """沿用主檔入口，僅在它能查到同一名稱時使用。"""
+        if food.canonical(name) != name:
+            return None
         try:
             with transaction() as session:
                 found = food.find_catalog_entry(session, name)
@@ -85,7 +87,7 @@ def build_service(*, api_key=None, model=None, transport=post_gemini_json):
             if report["http_status"] in (401, 403):
                 status = "provider_auth"
             if status not in _FAILURES:
-                return _recognition.adapt(report,lookup_catalog=lookup_catalog)
+                return _recognition.adapt(report, lookup_catalog_exact=lookup_catalog_exact)
         http, code, message = _FAILURES[status]
         return TeamRecognitionResult(http, {"success": False, "error": {"code": code, "message": message}})
 

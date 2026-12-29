@@ -1,11 +1,13 @@
 """逐項驗證補充詞表及公開投影的順位、包裝與證據。"""
 
 import json
+import csv
 from copy import deepcopy
 from pathlib import Path
 from unittest import TestCase
 
-from backend.m2.team_recognition import TeamRecognition
+from backend.m2.team_recognition import CatalogMatch, TeamRecognition
+from backend.food_knowledge.api import canonical
 from backend.intake.infrastructure.category_projection import OFFICIAL_CATEGORIES, project_recognition
 
 
@@ -15,6 +17,43 @@ def adapted(*groups):
 
 
 class W2CategoryLexiconTest(TestCase):
+    def test_reviewed_sweet_potato_alias_links_without_changing_evidence(self):
+        result = TeamRecognition().adapt({"raw": {"ingredients": [{
+            "candidates": ["紅薯", "地瓜", "芋心甘藷"], "expiry_date": "2026/12/30",
+        }]}}, lookup_catalog_exact=lambda name: CatalogMatch(7) if name == "地瓜" else None)
+        group = result.evidence["ingredient_groups"][0]
+        candidates = group["candidates"]
+        self.assertEqual([candidate["original_name"] for candidate in candidates],
+                         ["紅薯", "地瓜", "芋心甘藷"])
+        self.assertEqual([candidate["catalog_id"] for candidate in candidates], [7, 7, None])
+        self.assertEqual(group["packaging_evidence"]["expiry_date"], "2026/12/30")
+        items, _ = project_recognition(result.evidence)
+        self.assertEqual((items[0]["name"], items[0]["alternatives"], items[0]["expiry_date"]),
+                         ("地瓜", ["芋心甘藷"], "2026-12-30"))
+
+    def test_master_names_project_and_only_link_to_their_own_entry(self):
+        path = Path(__file__).resolve().parents[1] / "backend/data/ingredients-200.csv"
+        with path.open(encoding="utf-8-sig", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+        ids = {row["name"]: index for index, row in enumerate(rows, start=1)}
+
+        def find_exact(name):
+            # 模擬現有主檔查詢只在 canonical 不改名時能查到本名。
+            return CatalogMatch(ids[name]) if name in ids and canonical(name) == name else None
+
+        engine = TeamRecognition()
+        for row in rows:
+            name = row["name"]
+            with self.subTest(name=name):
+                response = engine.adapt({"raw": {"ingredients": [{"candidates": [name]}]}},
+                                        lookup_catalog_exact=find_exact)
+                candidates = response.evidence["ingredient_groups"][0]["candidates"]
+                items, _ = project_recognition(response.evidence)
+                display = "豆乾" if name == "豆干" else name
+                category = "蔬菜" if name == "毛豆" else row["category"].replace("肉類", "肉")
+                self.assertEqual([(item["name"], item["category"]) for item in items], [(display, category)])
+                self.assertEqual(candidates[0]["catalog_id"], ids[name] if canonical(name) == name else None)
+
     def test_every_shipped_standard_and_alias_projects(self):
         path = Path(__file__).resolve().parents[1] / "backend/m2/data/w2_recognition_categories.json"
         data = json.loads(path.read_text(encoding="utf-8"))
