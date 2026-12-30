@@ -17,9 +17,12 @@ def catalog_options(rules, rows, tools, restrictions, quotes, people):
             name, unit = item["name"], item["unit"]
             if name in ("水","冷開水","開水"):
                 continue
-            name,q,unit,converted = measure(item, quotes)
+            if quotes is None:
+                q, converted = Decimal(str(item["quantity"])), False
+            else:
+                name,q,unit,converted = measure(item, quotes)
             estimated |= converted
-            if (name,unit) not in quotes or q <= 0:
+            if (quotes is not None and (name,unit) not in quotes) or q <= 0:
                 break
             qty = (q * people / row["servings"]).quantize(Decimal(".001"), rounding=ROUND_UP)
             needs.append((name,qty,unit))

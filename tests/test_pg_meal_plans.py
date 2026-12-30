@@ -146,7 +146,7 @@ def verify_w2(client, call, u, v, request, monkeypatch, email):
     assert response.status_code == 422 and "預算不足，最低需 NT$" in response.text
     result = call("POST", draft, data=data, token=u)
     days = result["plan"]["days"]
-    assert len(days) == 7 and "地瓜" in days[0]["fresh"]
+    assert len(days) == 7 and all(not day["fresh"] for day in days)
     assert call("GET", route, token=u)["id"] is None
     with transaction() as s:
         assert not s.scalar(text("SELECT count(*) FROM weekly_meal_plans WHERE user_id=:uid"), {"uid": uid})

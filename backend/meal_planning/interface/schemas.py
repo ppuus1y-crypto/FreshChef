@@ -21,3 +21,6 @@ class MealPlanInput(StrictBody):
 
 class PreferencePreviewInput(StrictBody):
     people: Annotated[int, Field(ge=1, le=12)]
+    dish_count: int | None = Field(default=None, ge=1, le=5, strict=True)
+    preferences: bool = True
+    exclude: bool = True

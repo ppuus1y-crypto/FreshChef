@@ -1,6 +1,6 @@
 .weekly-forms {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 40rem), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 14px;
   align-items: start;
   margin: 12px 0;
@@ -45,11 +45,31 @@
   cursor: pointer;
 }
 
-.m6-stock { overflow-x: auto; }
-.m6-stock table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-.m6-stock caption { text-align: left; font-weight: bold; }
-.m6-stock th, .m6-stock td { padding: .6rem; text-align: right; border-bottom: 1px solid #88735040; }
-.m6-stock th:first-child { text-align: left; }
-.m6-stock td:nth-child(3) { color: #326146; font-weight: bold; }
-.m6-quotes summary { cursor: pointer; font-weight: bold; }
-.m6-quotes li { padding-block: .6rem; border-bottom: 1px solid #88735040; }
+
+#plan-form { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; padding:clamp(16px,2vw,26px); }
+#plan-form .m6-fields label { margin:0; min-width:0; }
+#plan-form .m6-fields :is(input,select) { margin-bottom:0; }
+#plan-form .m6-footer { padding-top:10px; border-top:1px solid var(--line); }
+#plan-form #m6-help { color:var(--muted); }
+@media(min-width:851px){
+  .m6-fields:has(#m6-budget[hidden]) { grid-template-columns:1fr 1.5fr; }
+}
+#plan-form :is(h2,p), .m6-dinner h3 { margin: 0; }
+.m6-options,.m6-footer,#week-select { display:flex; flex-wrap:wrap; align-items:center; gap:12px 22px; }
+#plan-form .m6-options label { display:inline-flex; align-items:center; gap:8px; margin:0; cursor:pointer; }
+#plan-form input[type=checkbox] { width:18px; height:18px; margin:0; accent-color:#506646; }
+.m6-fields { display:grid; grid-template-columns:minmax(190px, 1fr) minmax(100px, .7fr) minmax(190px, 1.2fr); gap:14px; }
+.m6-fields label[hidden] { display:none; }
+.m6-fields :is(select,input) { width:100%; margin:5px 0 0; min-height:44px; }
+.m6-options { padding:12px 14px; background:var(--surface); border:1px solid var(--line); border-radius:10px; }
+#week-select { flex-direction:row; align-items:center; }
+#week-select label { display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+#week-select input { width:auto; margin:0; }
+#week-select p { margin:0; }
+.m6-dinner summary,.m6-quotes summary { cursor:pointer; font-weight:600; }
+.m6-dinner details,.m6-quotes li { padding:12px 0; border-top:1px solid var(--line); }
+.m6-dinner summary span { display:inline-block; padding:3px 8px; margin-right:8px; border-radius:8px; background:#ede7da; color:#604d35; font-size:.86em; }
+.m6-dinner details:first-of-type span { background:#e1ecd9; color:#375432; }
+@media(max-width:850px){
+  .m6-fields { grid-template-columns:1fr; gap:8px; }
+}

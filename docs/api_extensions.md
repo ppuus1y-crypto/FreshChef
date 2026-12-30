@@ -283,8 +283,9 @@ M4 的 apply_preferences 已接上 M5 評價資料：關閉時不影響推薦排
 
 這 5 支端點早已存在，原先沒有 `operationId`，也沒有登記在這裡；現在補上，行為不變。草稿不寫入資料庫，回傳 `snapshot`（30 分鐘有效）與 HMAC 簽章 `signature`，只有確認才會保存。
 
-- `POST /api/v1/meal-plans/draft`（`post_meal_plans_draft`）：依預算、人數、廚具、忌口與庫存排出一週草稿。
-- `POST /api/v1/meal-plans/swap`（`post_meal_plans_swap`）：換掉草稿中的某一天，回傳新的 snapshot 與簽章。
+- 草稿與不估價預覽共用選填欄位 `dish_count`（整數 1～5）、`preferences` 與 `exclude`。例如不估價預覽可送 `{"people":2,"dish_count":3,"preferences":true,"exclude":false}`。有指定道數時，每日 `courses` 第一項是主食，後續為指定道數的菜。使用各項的 `catalog_id` 評分，內建白飯無目錄編號。省略道數時維持原單道格式。
+- `POST /api/v1/meal-plans/draft`（`post_meal_plans_draft`）：依預算、人數、廚具與飲食限制排出一週草稿，依完整用量估價，不查庫存。
+- `POST /api/v1/meal-plans/swap`（`post_meal_plans_swap`）：換掉草稿中指定日的整餐，保留菜數與其餘六天，回傳新的 snapshot 與簽章。
 - `POST /api/v1/meal-plans/confirm`（`post_meal_plans_confirm`）：驗證簽章並保存；相同草稿重送回原結果（冪等）。
 - `GET /api/v1/meal-plans/week/{start}`（`get_meal_plans_week_start`）：取得指定週一開始的已保存計畫。
 - `GET /api/v1/meal-plans`（`get_meal_plans`）：列出會員已保存的計畫。

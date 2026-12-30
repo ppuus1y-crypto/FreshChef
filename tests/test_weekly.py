@@ -2,6 +2,9 @@ from unittest.mock import Mock
 
 import pytest
 
+from backend.meal_planning.application.planner import BudgetShortfall, build_menu
+from backend.meal_planning.application.preferences import WeeklyProfile
+from backend.meal_planning.domain.planner import course_role
 from backend.meal_planning.interface.draft_router import arrange, LLMError
 
 
@@ -202,3 +205,34 @@ def test_weekly_negative_ratings_are_mandatory(enabled):
     assert blocked(profile, None, " B ")
     assert not blocked(profile, "c", "C")
     assert (profile.score("c", []) > 0) == enabled
+
+
+def test_staples():
+    assert course_role("高麗菜飯", ["白米", "高麗菜", "豬肉絲", "雞蛋"]) == "主食"
+    assert course_role("高麗菜蛋豆腐飯", ["白米", "高麗菜", "雞蛋", "豆腐"]) is None
+    assert course_role("螞蟻上樹", ["肉末", "冬粉"]) is None
+    assert course_role("炒高麗菜", ["高麗菜"]) == "菜"
+
+
+@pytest.mark.parametrize("count", range(1, 6))
+@pytest.mark.parametrize("priced", [True, False])
+def test_courses_and_full_cost(count, priced):
+    rows = [dict(title=f"青菜{i}", ingredients=[dict(name="高麗菜", unit="克", quantity=100)],
+                 tools=["電鍋"], steps=["煮熟"], tags=[], servings=2, id=i, source="test",
+                 external_id=str(i), url="", license="") for i in range(42)]
+    offers = [dict(product_name=n, unit="克", package_quantity=q, price=10,
+                   store="test", availability="unknown", currency="TWD", source_type="live")
+              for n,q in [("高麗菜",100), ("白米",180)]] if priced else None
+    args = (rows, 2, {"電鍋"}, [], WeeklyProfile([],False), count, offers)
+    total, days, purchases = build_menu(*args, budget=1000)
+    assert len(days) == 7
+    assert all([c["role"] for c in day["courses"]] == ["主食"] + ["菜"]*count for day in days)
+    assert len({c["title"] for day in days for c in day["courses"][1:]}) == 7*count
+    if priced:
+        assert total == 70*(1+count)
+        with pytest.raises(BudgetShortfall):
+            build_menu(*args, budget=total-1)
+        _, changed, _ = build_menu(*args, budget=1000, original=days, swap=3)
+        assert [d["day"] for d,e in zip(days,changed) if d != e] == [3]
+    else:
+        assert (total, purchases) == (0, [])

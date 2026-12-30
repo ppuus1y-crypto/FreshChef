@@ -14,3 +14,7 @@ def reprice(days, offers, stock, budget):
 
 def build_plan(*args, **kwargs):
     return _planner.build_plan(RULES, *args, **kwargs)
+
+
+def build_menu(*args, **kwargs):
+    return _planner.build_menu(RULES, *args, **kwargs)

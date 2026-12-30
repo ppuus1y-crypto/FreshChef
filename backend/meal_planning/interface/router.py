@@ -10,7 +10,7 @@ from ...models import WeeklyMealPlan
 from ...recipes import api as recipes
 from ...household import api as household
 from ...household.api import restrictions_for
-from ...recipes.api import catalog_rows, snapshot, save_recipe, owned_recipe
+from ...recipes.api import catalog_rows, save_recipe, owned_recipe
 from ...kernel.clock import today_tw
 from ...recipes.api import legacy_key, features, annotate, catalog_key
 from ...recipes.api import profile_for, rating_for, save_rating
@@ -21,9 +21,10 @@ from ...shopping.api import merge_pending, shopping_list, ConfirmedItems
 from ..application.preferences import blocked, weekly_profile
 from ..domain.meal_plan import MealPlan
 from ..infrastructure.repository import SqlMealPlanRepository
-from .draft_router import router as weekly_router
+from .draft_router import router as weekly_router, weekly_restrictions
+from ..application.catalog import load_catalog
 from .schemas import MealPlanInput, PreferencePreviewInput
-from ..application.planner import build_plan, NoFeasiblePlan
+from ..application.planner import build_menu, build_plan, NoFeasiblePlan
 
 router=APIRouter(prefix="/api/v1")
 
@@ -44,6 +45,10 @@ def rated_day(session, day):
 def serialize(session,row,profile):
     days=[]
     for day in row.days:
+        if "courses" in day:
+            days.append({**day, "courses": [dict(item, rating=profile.stars.get(item.get("preference_key")))
+                                           for item in day["courses"]]})
+            continue
         key=rated_day(session, day)["preference_key"]
         days.append({**day,"preference_key":key,"rating":profile.stars.get(key)})
     return dict(id=row.id,budget=float(row.budget),people=row.people,scope=row.scope,
@@ -76,7 +81,7 @@ def build_preference_preview(rows,people,foods,tools,owned_ids,restrictions,prof
     rows=[r for r in rows if r["required_kitchenware"] and set(r["required_kitchenware"])<=owned_names]
     lookup={catalog_key({"source":r["catalog_source"],"external_id":r["external_id"]}):r["catalog_id"] for r in rows}
     params={"servings":people,"difficulty":"all","allow_missing":True,
-            "exclude_dislikes":True,"prioritize_expiring":True,"count":len(rows)}
+            "exclude_dislikes":True,"prioritize_expiring":False,"count":len(rows)}
     valid=[annotate(r,profile) for r in catalog_recipes(rows,params,foods,tools,restrictions,require_stock=False)]
     valid=[r for r in valid if not blocked(profile,r["preference_key"],r["title"])]
     valid=rank_recipes(valid,params,foods,today,owned_ids)
@@ -96,9 +101,18 @@ def preference_preview(data:PreferencePreviewInput,claims:Member):
     """無預算估價的七日目錄食譜預覽；僅評價會持久化，不建立報價快照。"""
     with authorized(claims) as (s,u,_):
         today=today_tw()
-        foods,tools,owned_ids,restrictions=snapshot(s,u.id,{},today)
+        restrictions = weekly_restrictions(s, u.id, data.exclude)
+        profile = weekly_profile(s, u.id, data.preferences)
+        if data.dish_count:
+            try:
+                _, days, _ = build_menu(load_catalog(s, []), data.people, household.owned_tool_names(s,u.id),
+                                  restrictions, profile, data.dish_count)
+            except NoFeasiblePlan as exc:
+                fail(422, "NO_FEASIBLE_PLAN", str(exc))
+            return ok(days)
+        foods,tools,owned_ids=[],household.active_tools(s),household.owned_tool_ids(s,u.id)
         try:
-            days=build_preference_preview(catalog_rows(s),data.people,foods,tools,owned_ids,restrictions,weekly_profile(s,u.id),today)
+            days=build_preference_preview(catalog_rows(s),data.people,foods,tools,owned_ids,restrictions,profile,today)
         except NoFeasiblePlan as exc: fail(422,"NO_FEASIBLE_PLAN",str(exc))
         return ok(days)
 
@@ -127,7 +141,7 @@ def rate_day(id:Ident,day:Ident,body:RecipeRatingInput,claims:Member):
         old=rating_for(s,u.id,key)
         if old:
             return ok(save_rating(s,owned_recipe(s,u.id,old.recipe_id),body.stars,[]))
-        foods,tools,_,_=snapshot(s,u.id,{},today_tw())
+        foods,tools=[],household.active_tools(s)
         raw=dict(title=item["title"],servings=plan.people,minutes=item.get("minutes"),
             difficulty=item.get("difficulty","medium"),ingredients=item["ingredients"],steps=item["steps"],
             required_kitchenware=item.get("required_kitchenware",[item["tool"]]),tags=[])

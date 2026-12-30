@@ -1,8 +1,9 @@
 """七餐候選、按效期扣抵庫存與採買計價（純規劃與計價；跨領域規則經 PlanningRules port 傳入）。"""
 from collections import Counter,defaultdict
 from decimal import Decimal, ROUND_CEILING
+import re
 from itertools import combinations, combinations_with_replacement
-from .search import components, overlap, repetition, protein_variety, weekly_paths
+from .search import PROTEINS, components, overlap, repetition, protein_variety, weekly_paths
 from .taste import blocked
 from .allocation import allocate, applied
 from .catalog_options import catalog_options
@@ -313,3 +314,136 @@ def build_legacy_plan(rules, budget, people, tools, restrictions, offers, catalo
             remaining[i]-=1
             if remaining[i]==0: del remaining[i]
     return total,days,purchases
+
+
+# Simple grain staples only. A rice bowl with its own protein is a composite meal.
+GRAIN = re.compile("白米|糙米|胚芽米|蓬萊米|五穀米|米飯|白飯|^米$")
+MIXED = re.compile("螞蟻上樹|冬粉|粉絲|米粉|粄條|麵線|河粉|米苔目|米血|粿條|米糕|年糕|飯糰|壽司|蛋包飯|蓋飯|燴飯|炒飯|拌飯|便當|三明治|漢堡|水餃|披薩|飯捲")
+PROTEIN = re.compile("排骨|肉|雞|鴨|豬|牛(?!蒡|奶|番茄)|魚|蝦|海鮮|蛋|豆腐|香腸|鮪|蛤|干貝")
+
+
+def course_role(title, names):
+    if MIXED.search(title) or any(n in {"冬粉","粉絲","米粉","麵條","意大利麵","義大利麵"} for n in names):
+        return None
+    rice = any(GRAIN.search(n) or n in {"米飯", "米", "大米", "在來米", "糯米"} for n in names)
+    if rice and title.endswith(("飯", "粥")):
+        if PROTEIN.search(title):
+            return None
+        return "主食"
+    if rice or re.search("飯|粥|麵(?!粉)|套餐|蔬菜餐|饅頭|吐司|麵包|甜點|沙拉餐", title):
+        return None
+    return "菜"
+
+
+def _amounts(items):
+    result = Counter()
+    for i in items:
+        result[i["name"], i["unit"]] += Decimal(str(i["quantity"]))
+    return result
+
+
+def _dinner(number, dishes):
+    return dict(day=number, title="、".join(d["title"] for d in dishes),
+                tool="、".join(dict.fromkeys(d["tool"] for d in dishes)),
+                ingredients=[i for d in dishes for i in d["ingredients"]],
+                steps=[s for d in dishes for s in d["steps"]], courses=dishes,
+                fresh=[], main_group=dishes[1]["group"])
+
+
+def build_menu(rules, rows, people, tools, restrictions, profile, count, offers=None,
+         budget=None, original=None, swap=None):
+    quotes = defaultdict(list)
+    for o in offers or []:
+        if o["availability"] != "out_of_stock" and o["currency"] == "TWD":
+            quotes[o["product_name"], o["unit"]].append(o)
+    priced = offers is not None
+    available = set(quotes) if priced else None
+    pools = {"主食": {}, "菜": {}}
+    scores, needs, cache = {}, {}, {}
+    for (title, tool, items, steps), row in catalog_options(rules, rows, tools, restrictions, available, people):
+        role = course_role(title, [n for n, _, _ in items])
+        key = rules.catalog_key(row)
+        if not role or title in pools[role] or blocked(profile, key, title):
+            continue
+        scores[title] = profile.score(key, rules.features(row["ingredients"], row.get("cuisine")))
+        ingredients = [dict(name=n, quantity=float(q), unit=u) for n,q,u in items]
+        needs[title] = _amounts(ingredients)
+        pools[role][title] = dict(title=title, role=role, tool=tool, ingredients=ingredients,
+            group=components(items)[0], steps=steps, catalog_id=row["id"], preference_key=key,
+            rating=profile.stars.get(key), source_url=row["url"], license=row["license"])
+
+    # Plain rice keeps a priced staple available when the catalog has only mixed meals.
+    rice_tool = next((t for t in ("電鍋","湯鍋","炒鍋") if t in tools), None)
+    if (rice_tool and (not priced or ("白米","克") in quotes)
+            and not rules.conflict(["白飯","白米"], restrictions)
+            and not blocked(profile, None, "白飯") and "白飯" not in pools["主食"]):
+        ingredients = [dict(name="白米", quantity=90*people, unit="克")]
+        pools["主食"]["白飯"] = dict(title="白飯", role="主食", tool=rice_tool, group="白米",
+            ingredients=ingredients, steps=["白米洗淨，加水煮熟後燜約 10 分鐘。"])
+        needs["白飯"] = _amounts(ingredients)
+        scores["白飯"] = 0
+    if not pools["主食"]:
+        raise NoFeasiblePlan("目前找不到符合條件的主食，請確認廚具、家庭限制或白米報價。")
+
+    existing = original or []
+    fixed = [d for d in existing if d["day"] != swap]
+    excluded = {c["title"] for d in existing for c in d["courses"] if c["role"] == "菜"}
+    sides = [t for t in pools["菜"] if t not in excluded]
+    if len(sides) < count * (1 if swap else 7):
+        raise NoFeasiblePlan("符合條件的菜色不足，請減少道數或調整廚具與偏好。")
+    base = _amounts(i for d in fixed for i in d["ingredients"])
+    if priced and not set(base) <= set(quotes):
+        raise NoFeasiblePlan("原計畫的部分報價已失效，請重新排週。")
+
+    def cost(q):
+        return price_needs(rules, q, quotes, cache, True, budget, estimate=True)[0] if priced else 0
+
+    def soup(title):
+        return title.endswith(("湯", "羹", "湯品"))
+
+    def choose(economy):
+        week = list(existing)
+        total = base.copy()
+        used = Counter(c["title"] for d in fixed for c in d["courses"])
+        groups = Counter(c["group"] for d in fixed for c in d["courses"] if c["role"] == "菜")
+        for n in ([swap] if swap else range(1, 8)):
+            dishes = []
+            for role in ["主食"] + ["菜"] * count:
+                pool = pools[role]
+                has_soup = any(soup(d["title"]) for d in dishes)
+                options = pool if role == "主食" else [
+                    t for t in sides if not used[t] and not (has_soup and soup(t))]
+                if not options:
+                    raise NoFeasiblePlan("菜色不足以搭配每晚最多一道湯，請減少道數。")
+                want_protein = role == "菜" and len(dishes) == 1
+
+                def rank(t):
+                    g = pool[t]["group"]
+                    style = (g in PROTEINS) != want_protein if role == "菜" else False
+                    penalty = (used[t], any(d["group"] == g for d in dishes), -scores[t], style, groups[g])
+                    # Only changed ingredients can affect the marginal package cost.
+                    before = Counter({k:total[k] for k in needs[t]})
+                    price = cost(before + needs[t]) - cost(before) if priced else 0
+                    return (price, penalty, t) if economy else (penalty, price, t)
+                title = min(options, key=rank)
+                dishes.append(pool[title])
+                total.update(needs[title])
+                used[title] += 1
+                if role == "菜":
+                    groups[pool[title]["group"]] += 1
+            if swap:
+                week[n-1] = _dinner(n, dishes)
+            else:
+                week.append(_dinner(n, dishes))
+        return cost(total), week, total
+
+    best = choose(False)
+    if priced and best[0] > budget:
+        best = min(best, choose(True), key=lambda v:v[0])
+        if best[0] > budget:
+            raise BudgetShortfall(best[0])
+    _, days, total = best
+    if not priced:
+        return 0, days, []
+    price, purchases = price_needs(rules, total, quotes, cache, True, budget)
+    return int(price), days, purchases
