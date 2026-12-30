@@ -54,7 +54,7 @@ stateDiagram-v2
 |---|---|---|
 | 辨識結果絕不自動入庫 | recognize 只寫 `OCRRecord`；入庫要另外呼叫 photo-intake | `backend/intake/interface/router.py`、`backend/inventory/interface/router.py` |
 | photo-intake 每頁一個交易，任一筆失敗整頁回滾；每批 1 到 6 筆 | `with authorized(...)` 包住整個迴圈；`Field(min_length=1,max_length=6)` | `backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
-| 別名去重：同義詞指向已存在的 remaining 批次，而且沒有明確效期時，不建立第二筆 | `canonical()` 比對既有批次 | `backend/inventory/interface/router.py` |
+| 別名去重：M3 明確名稱別名指向已存在的 remaining 批次，而且沒有明確效期時，不建立第二筆；M4 廣義同義詞不會合併不同庫存名稱 | `canonical_inventory_name()` 比對既有批次 | `backend/inventory/domain/factory.py`、`backend/inventory/domain/ingredient_names.py` |
 | 效期來源：會員給 → `label`；系統估算 → `estimated`；都沒有 → `unknown` | `create_batch` 的分支 | `backend/inventory/interface/router.py` |
 | 衍生狀態：depleted 優先，沒有效期為 unknown，過期為 expired，`<= days` 為 expiring（days 只接受 1、3、5） | `expiry_status`、`days_value` | `backend/inventory/domain/expiry.py`、`backend/kernel/deps.py` |
 | 已用完不能改回有剩餘 | `transition()` | `backend/inventory/interface/router.py` |

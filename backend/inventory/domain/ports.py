@@ -7,11 +7,9 @@ from .stock_batch import StockBatch
 
 
 class FoodKnowledge(Protocol):
-    """Vocabulary and storage rules owned by the food_knowledge context."""
+    """Storage rules owned by the food_knowledge context."""
     labels: Mapping[str, str]          # storage method -> display label
 
-    def normalize(self, name: str) -> str: ...
-    def canonical(self, name: str) -> str: ...
     def food_for(self, name: str) -> dict | None: ...     # storage rule entry for a food, if any
 
 

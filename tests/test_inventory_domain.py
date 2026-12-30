@@ -116,6 +116,39 @@ def test_alias_with_an_explicit_expiry_is_a_separate_batch():
     existing = StockBatch(owner_id=7, name="地瓜", id=5)
     separate, is_new = add({"name": "蕃薯", "expiry_date": date(2026, 12, 30)}, remaining=[existing])
     assert is_new and separate is not existing
+    assert separate.name == "地瓜"
+
+
+def test_new_alias_batch_persists_the_canonical_name():
+    created, is_new = add({"name": "蕃薯", "expiry_date": date(2026, 12, 30)})
+    assert is_new and created.name == "地瓜"
+
+
+@pytest.mark.parametrize(("alias", "standard"), [
+    ("番薯", "地瓜"), ("甘薯", "地瓜"), ("胡蘿蔔", "紅蘿蔔"), ("洋芋", "馬鈴薯"),
+    ("蕃茄", "番茄"), ("蛤蠣", "蛤蜊"), ("豆乾", "豆干"), ("甘藍", "高麗菜"),
+    ("捲心菜", "高麗菜"), ("包心菜", "高麗菜"),
+])
+def test_curated_inventory_aliases_use_the_m3_standard_name(alias, standard):
+    created, is_new = add({"name": alias}, estimate_missing=False)
+    assert is_new and created.name == standard
+
+
+@pytest.mark.parametrize("name", ["板豆腐", "豬絞肉", "雞腿", "牛肉片", "蝦仁", "鮮乳", "米飯", "牛番茄", "紫地瓜", "荷蘭豆"])
+def test_specific_food_names_and_broader_synonyms_are_preserved(name):
+    created, is_new = add({"name": name}, estimate_missing=False)
+    assert is_new and created.name == name
+
+
+def test_unknown_name_keeps_only_unicode_whitespace_and_case_normalization():
+    created, is_new = add({"name": "  Ｆｏｏｄ X  "}, estimate_missing=False)
+    assert is_new and created.name == "food x"
+
+
+def test_broad_m4_equivalence_does_not_merge_distinct_inventory_batches():
+    existing = StockBatch(owner_id=7, name="豆腐", id=5)
+    created, is_new = add({"name": "板豆腐"}, remaining=[existing], estimate_missing=False)
+    assert is_new and created is not existing and created.name == "板豆腐"
 
 
 def test_the_exact_canonical_name_never_merges():

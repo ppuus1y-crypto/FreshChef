@@ -229,7 +229,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 
 | ID | P | 需求 | API／端點 | UI | 狀態 | 證據 |
 |---|---|---|---|---|---|---|
-| FR-M3-01 | P0 | 食材 CRUD，依會員隔離；刪除為軟刪除；保存方式三選一（常溫／冷藏／冷凍）或未設定 | API-011～015 `/ingredients[/{id}]` | 4、5、6 | 完成 | `backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
+| FR-M3-01 | P0 | 食材 CRUD，依會員隔離；刪除為軟刪除；保存方式三選一（常溫／冷藏／冷凍）或未設定；建立時依 M3 專用明確別名表統一詞形／名稱別名，保留品種、部位、切法與產品形態（例：蕃薯→地瓜；板豆腐、豬絞肉、鮮乳保留） | API-011～015 `/ingredients[/{id}]` | 4、5、6 | 完成 | `backend/inventory/domain/factory.py`、`backend/inventory/domain/ingredient_names.py`、`backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
 | FR-M3-02 | P0 | 狀態只有 remaining／depleted；已用完不可恢復，不列入推薦、提醒與統計 | API-016 `POST /ingredients/{id}/consume` | 6 | 完成 | `backend/inventory/interface/router.py` |
 | FR-M3-03 | P0 | 即將到期清單（台北日期計算） | API-017 `GET /ingredients/expiring` | 4、18 | 完成 | `backend/inventory/interface/router.py` |
 | FR-M3-04 | P0 | 首頁食材與效期統計 | API-010 `GET /dashboard` | 3 | 完成 | `backend/inventory/interface/router.py` |
@@ -467,7 +467,7 @@ repo 沒有使用者行為資料或分析埋點，下列數值目標全部 **TBD
 | FR-M2-04、05、06 | `POST /ingredients/photo-intake` | `tests/test_photo_intake.py`、`tests/test_pg_photo_intake.py`、`tests/test_api.py` |
 | FR-M2-08 | API-021 | `tests/test_recognition_quota.py`、`tests/test_pg_recognition_quota.py` |
 | FR-M2-09 | （前端） | `scripts/check_frontend.py` |
-| FR-M3-01～06 | API-010～019 | `tests/test_pg_inventory.py`、`tests/test_inventory_schemas.py`、`tests/test_api.py` |
+| FR-M3-01～06 | API-010～019 | `tests/test_inventory_domain.py`、`tests/test_pg_inventory.py`、`tests/test_pg_photo_intake.py`、`tests/test_inventory_schemas.py`、`tests/test_api.py` |
 | FR-M3-07、08 | API-020、API-012 | `tests/test_m3_w2_storage.py`、`tests/test_pg_inventory.py` |
 | FR-M3-09 | API-012 notes | `tests/test_weekly.py`（`meal_planning/application/stock.py` 的 `allocate` 扣抵分配；備註文字解析本身無專屬測試） |
 | FR-M4-01、02 | API-036 | `tests/test_catalog_recommend.py`、`tests/test_pg_catalog_recommend.py`、`tests/test_pg_main_ingredients.py`、`tests/test_m4_w2.py`、`tests/test_pg_m4_w2.py` |

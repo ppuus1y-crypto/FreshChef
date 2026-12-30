@@ -5,12 +5,6 @@ from ...food_knowledge import api as food
 class FoodKnowledgeAdapter:
     labels = food.STORAGE_LABELS
 
-    def normalize(self, name):
-        return food.normalize_food_name(name)
-
-    def canonical(self, name):
-        return food.canonical(name)
-
     def food_for(self, name):
         return food.storage_food_for(name)
 

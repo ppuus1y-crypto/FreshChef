@@ -484,8 +484,8 @@ forbidden_modules = [
 | 職責 | 使用者冰箱裡「還有什麼、什麼時候壞」；入庫、更新、用完、刪除、儀表板、即將到期 |
 | 通用語言 | StockBatch 庫存批次、Remaining / Depleted、ExpiryDate、ExpirySource（label / estimated / unknown）、StorageMethod（room_temperature / refrigerated / frozen）、ShelfLife、Purchase / Opened date、Consume、Alias merge |
 | 聚合 | `StockBatch`（root）。內含 `category_ids`（`ingredient_categories` 關聯，只能經根修改） |
-| 不變條件 | (1) 已用完（DEPLETED）不可回到 REMAINING，要新增批次；(2) 別名合併：入庫時名稱經 `canonical()` 後與既有「剩餘」批次同名、且沒指定效期，就回傳既有批次而不新增（指定效期代表另一批）；(3) `expiry_source`：有效期且未標來源 = `label`；由規則估得 = `estimated`；都沒有 = `unknown`；(4) 軟刪除：`deleted_at` 不為空的批次不參與任何查詢；(5) 所有存取以 `owner_id` 限定 |
-| Entity / VO | VO：`ExpiryDate`、`ExpirySource`、`StorageMethod`、`ShelfLife`、`StockStatus`、`FoodName`（NFKC 正規化 + canonical）。**沒有 Quantity**：現行資料模型一批只有 remaining / depleted，沒有數量欄位；不要憑空加 |
+| 不變條件 | (1) 已用完（DEPLETED）不可回到 REMAINING，要新增批次；(2) 別名合併：入庫時名稱依 M3 明確別名表正規化後與既有「剩餘」批次同名、且沒指定效期，就回傳既有批次而不新增（M4 廣義同義詞不觸發合併；指定效期代表另一批）；(3) `expiry_source`：有效期且未標來源 = `label`；由規則估得 = `estimated`；都沒有 = `unknown`；(4) 軟刪除：`deleted_at` 不為空的批次不參與任何查詢；(5) 所有存取以 `owner_id` 限定 |
+| Entity / VO | VO：`ExpiryDate`、`ExpirySource`、`StorageMethod`、`ShelfLife`、`StockStatus`、`FoodName`（NFKC 正規化 + M3 明確名稱別名）。**沒有 Quantity**：現行資料模型一批只有 remaining / depleted，沒有數量欄位；不要憑空加 |
 | Domain service | `ExpiryEstimator`（`estimate_expiry`：儲存方式 + 購買 / 開封日 + 保存規則 -> 效期；保存規則資料由 `food_knowledge.api.storage_rule` 提供） |
 | Domain event | `StockBatchRegistered`、`StockStatusChanged`（= 現在的 `ingredient_usage_logs` 寫入，帶 `cooking_id`）、`StockBatchDiscarded`（軟刪除）。只實作 `StockStatusChanged` 的處理 |
 | Repository | `StockBatchRepository` Protocol：`get(owner_id, id, *, for_update)`、`remaining(owner_id)`、`add(batch)`、`save(batch)` |
@@ -905,7 +905,7 @@ sequenceDiagram
 **和規劃不同、實際這樣做**
 
 - 沒有 `application/queries.py`。清單、儀表板、即將到期是純讀取，直接由 `infrastructure/read_queries.py` 投影，router 呼叫它；多一層轉手沒有價值。
-- domain 需要的外部知識收斂成兩個 port：`FoodKnowledge`（正規化、同義詞、保存規則）與 `ReferenceCatalog`（分類、品項主檔存在性）。`food_knowledge.api` 提供資料，由 `infrastructure/food_knowledge_adapter.py` 轉接。
+- domain 需要的外部知識收斂成兩個 port：`FoodKnowledge`（效期估算用的食材與保存規則）與 `ReferenceCatalog`（分類、品項主檔存在性）。M3 入庫名稱別名由 inventory domain 自己維護；M4 廣義同義詞仍由 `food_knowledge.api` 提供。
 - 事件沒有 event bus：`StockStatusChanged` 由聚合累積，`SqlStockBatchRepository.save` 在同一交易寫成 `ingredient_usage_logs`。需要第二個訂閱者時再加。
 - 錯誤用 `kernel.errors.DomainError`（帶 `status` 與 `code`），由 `main.py` 的全域 handler 轉成原本的錯誤信封；訊息與狀態碼與舊實作逐字相同。PATCH 與 consume 對「已用完不可恢復」的狀態碼不同（400 與 409），維持不變，由 use case 轉換。
 - `estimate_expiry` 溢位時，建立食材回 400、`/estimate-expiry` 端點仍回 500，沿用舊行為；這是既有缺陷，不在搬移步驟順手改。

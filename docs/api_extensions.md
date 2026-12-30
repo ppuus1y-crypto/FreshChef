@@ -141,9 +141,11 @@
 
 **安全與隱私**：描述只送設定的 LLM（先 Gemini、失敗再本機 Qwen；上網搜尋只送關鍵字、口味與食材名稱；不含使用者 ID、姓名），不寫進 log，也不存進 `recipe_recommendations.request_json`。比對在 Python 中進行，沒有組字串的 SQL。理由仍由程式產生（見「LLM 重排」）。有 LLM 時 `prompt_version` 記 `chat-v3`，依規則時記 `catalog-v1`。
 
-## 食材同義詞（不改任何欄位，只改比對方式）
+## 食材同義詞（M4 比對用，不改任何欄位）
 
-唯一一份表：`backend/food_knowledge/domain/synonyms.py` 的 `SYNONYMS`（標準名 ← 別名）。名稱先做 NFKC＋casefold，再以「整個名稱」對照，不做部分字串比對。
+M4 唯一一份比對表：`backend/food_knowledge/domain/synonyms.py` 的 `SYNONYMS`（標準名 ← 別名）。名稱先做 NFKC＋casefold，再以「整個名稱」對照，不做部分字串比對。
+
+這裡描述的是 M4 食譜推薦、完成料理、過敏與忌口的比對語意，不負責改寫 M3 庫存批次名稱。M3 建立批次時改用 `backend/inventory/domain/ingredient_names.py` 的窄範圍別名表，只統一不改變食材品種、部位、切法或產品形態的名稱別名；例如「蕃薯」存為「地瓜」，而「板豆腐」、「豬絞肉」、「鮮乳」保留原名。M4 仍可依下表將這些名稱視為同義或相關食材來比對，推薦結果的 `ingredients[].name` 顯示庫存中實際保存的名稱。
 
 | 用途 | 行為 |
 |------|------|
