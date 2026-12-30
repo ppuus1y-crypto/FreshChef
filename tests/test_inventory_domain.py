@@ -116,6 +116,12 @@ def test_alias_with_an_explicit_expiry_is_a_separate_batch():
     existing = StockBatch(owner_id=7, name="地瓜", id=5)
     separate, is_new = add({"name": "蕃薯", "expiry_date": date(2026, 12, 30)}, remaining=[existing])
     assert is_new and separate is not existing
+    assert separate.name == "地瓜"
+
+
+def test_new_alias_batch_persists_the_canonical_name():
+    created, is_new = add({"name": "蕃薯", "expiry_date": date(2026, 12, 30)})
+    assert is_new and created.name == "地瓜"
 
 
 def test_the_exact_canonical_name_never_merges():

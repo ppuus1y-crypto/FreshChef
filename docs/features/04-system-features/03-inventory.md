@@ -74,6 +74,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 14. 系統應於 `GET /ingredients` 支援 `status`、`category_id`、`keyword`、`storage`、`sort_by`（status、category、purchase_date、expiry_date、opened_date、name）、`order`、`include_depleted`、`days` 查詢參數，預設 `sort_by=status`、`order=asc`、`include_depleted=false`、`days=3`；排序鍵為 null 的項目應排在最後。
 15. 系統應於回應中每批次包含 `status`、`category_ids`、`batch_source`、`expiry_source`、`review_pending`、`shelf_life`、`updated_at`（UTC）與非 null 的 `notes`（無備註為空字串）。
 16. 系統應僅接受 `PATCH` 將 `review_pending` 設為 `false`，不得接受 `true` 或其他值；`POST /ingredients` 不得接受 `review_pending`。
+17. 系統應於建立新批次時，將 `name` 正規化為共用同義詞表中的標準名稱；此規則應套用於手動新增、照片確認入庫及其他共用建檔路徑。若名稱不在同義詞表中，應保存經同一正規化函式處理的名稱（Unicode NFKC、去除前後空白及大小寫正規化）。
 
 **驗收準則**
 - Given 會員 A 建立食材 X；When 會員 B 對 X 呼叫 GET、PATCH、DELETE；Then 皆回 404，且 B 的 `GET /ingredients` 為空陣列（`tests/test_pg_inventory.py`）。
@@ -82,6 +83,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 - Given 請求 `PATCH /ingredients/{id}` body 為 `{}`；Then 回 400（同上）；Given body 為 `{"storage":"frozen"}`；Then 回 200 且 `expiry_date` 不變。
 - Given `IngredientCreate` 缺 `storage`、`PATCH` 帶 `storage:null`、`notes:null`、`quantity:3`、`expiry_date:"2026-2-3"` 或 `"0999-01-01"`；Then 驗證失敗（`tests/test_inventory_schemas.py`）。
 - Given 冰箱有 remaining「地瓜」；When 新增「蕃薯」且無 `expiry_date`；Then 回傳該既有批次；When 帶 `expiry_date`；Then 新增獨立批次；When 新增「地瓜」本名；Then 新增獨立批次（`tests/test_inventory_domain.py`）。
+- Given 尚無可合併的「地瓜」批次；When 以別名「蕃薯」建立新批次；Then 儲存內容與 API 回應的 `name` 都是「地瓜」；照片確認以「鮮乳」入庫時亦應儲存並回傳「牛奶」（`tests/test_inventory_domain.py`、`tests/test_pg_inventory.py`、`tests/test_pg_photo_intake.py`）。
 - Given 一筆食材已刪除；When `GET /ingredients/{id}`；Then 回 404（`tests/test_pg_inventory.py`）。
 - Given 建立食材時帶明天的 `expiry_date` 且未指定來源；Then `status` 為 `expiring`、`expiry_source` 為 `label`（同上）。
 

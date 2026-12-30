@@ -25,7 +25,7 @@ def test_photo_intake_persistence_atomicity_and_member_isolation(monkeypatch):
             call("POST","/auth/register",201,{"email":email,"password":pw,"display_name":"照片驗收"})
             users.append(call("POST","/auth/login",data={"email":email,"password":pw})["access_token"])
         user,other=users
-        candidates=[{"name":"雞蛋","purchase_date":"2026-12-22","storage":None},
+        candidates=[{"name":"鮮乳","purchase_date":"2026-12-22","storage":None},
                     {"name":"高麗菜","purchase_date":"2026-12-22","storage":"refrigerated","shelf_life":"5 天"}]
         assert call("GET","/ingredients",token=user)==[]
         # The second item references an invalid category; the first must also roll back.
@@ -33,9 +33,11 @@ def test_photo_intake_persistence_atomicity_and_member_isolation(monkeypatch):
         assert call("GET","/ingredients",token=user)==[]
         rows=call("POST","/ingredients/photo-intake",201,{"items":candidates},user)
         assert len(rows)==2 and all(x["review_pending"] for x in rows)
+        assert rows[0]["name"]=="牛奶"
         assert rows[0]["expiry_date"] is None and rows[0]["storage"] is None
         assert rows[1]["shelf_life"]=="5 天" and rows[1]["expiry_source"]=="estimated"
         ident=rows[0]["id"]
+        assert call("GET",f"/ingredients/{ident}",token=user)["name"]=="牛奶"
         assert call("GET","/ingredients",token=other)==[]
         call("GET",f"/ingredients/{ident}",404,token=other)
         call("PATCH",f"/ingredients/{ident}",404,{"review_pending":False},other)

@@ -34,6 +34,9 @@ def register(owner_id, values, source, *, knowledge: FoodKnowledge, refs: Refere
         match = next((b for b in remaining() if knowledge.canonical(b.name) == canonical_name), None)
         if match is not None:
             return match, False
+    # Persist the shared standard name for every newly created batch, regardless
+    # of whether it came from manual entry, photo intake, or another caller.
+    values["name"] = canonical_name
     if values.get("purchase_date") is None:
         values["purchase_date"] = today
     if values.get("storage") is None and estimate_missing is not False:

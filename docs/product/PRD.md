@@ -229,7 +229,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 
 | ID | P | 需求 | API／端點 | UI | 狀態 | 證據 |
 |---|---|---|---|---|---|---|
-| FR-M3-01 | P0 | 食材 CRUD，依會員隔離；刪除為軟刪除；保存方式三選一（常溫／冷藏／冷凍）或未設定 | API-011～015 `/ingredients[/{id}]` | 4、5、6 | 完成 | `backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
+| FR-M3-01 | P0 | 食材 CRUD，依會員隔離；刪除為軟刪除；保存方式三選一（常溫／冷藏／冷凍）或未設定；建立時將已知別名保存為標準名稱 | API-011～015 `/ingredients[/{id}]` | 4、5、6 | 完成 | `backend/inventory/domain/factory.py`、`backend/inventory/interface/router.py`、`backend/inventory/interface/schemas.py` |
 | FR-M3-02 | P0 | 狀態只有 remaining／depleted；已用完不可恢復，不列入推薦、提醒與統計 | API-016 `POST /ingredients/{id}/consume` | 6 | 完成 | `backend/inventory/interface/router.py` |
 | FR-M3-03 | P0 | 即將到期清單（台北日期計算） | API-017 `GET /ingredients/expiring` | 4、18 | 完成 | `backend/inventory/interface/router.py` |
 | FR-M3-04 | P0 | 首頁食材與效期統計 | API-010 `GET /dashboard` | 3 | 完成 | `backend/inventory/interface/router.py` |
