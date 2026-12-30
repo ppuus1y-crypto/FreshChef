@@ -2,8 +2,8 @@
 import json,os,threading,time,unittest
 from http.server import BaseHTTPRequestHandler,HTTPServer
 from unittest.mock import patch
-from backend import llm_client
-from backend.llm_client import (LLMError,GeminiLLMClient,FallbackLLMClient,OllamaLLMClient,get_llm_client)
+from backend.integrations.llm import client as llm_client
+from backend.integrations.llm.client import LLMError, GeminiLLMClient, FallbackLLMClient, OllamaLLMClient, get_llm_client
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*a):pass
@@ -108,6 +108,28 @@ class Config(unittest.TestCase):
         with patch.dict(os.environ,{"GEMINI_LLM_ENABLED":"1","GEMINI_API_KEY":"k"},clear=True):
             self.assertEqual(get_llm_client().name,"gemini:gemini-3.5-flash-lite")   # 只有 Gemini
         with patch.dict(os.environ,{},clear=True):self.assertIsNone(get_llm_client())
+
+
+class Log(unittest.TestCase):
+    """每次呼叫模型記一行：哪個模型、哪種工作、成功／失敗／跳過；不記使用者的話。"""
+    def test_each_call_is_logged_without_content(self):
+        class Real(OllamaLLMClient):
+            def __init__(self,name,fail=False):self.name=name;self.fail=fail
+            def _chat_json(self,system,user):
+                if self.fail:raise LLMError("busy",busy=True)
+                return {"ok":True}
+        llm_client.TASKS["s-log"]="chat"
+        llm_client._cooling.clear()
+        with self.assertLogs("freshchef.events","INFO") as seen:
+            out=FallbackLLMClient([Real("gemini:g",fail=True),Real("ollama:q")]).chat_json("s-log",{"message":"秘密的話"})
+            FallbackLLMClient([Real("gemini:g"),Real("ollama:q")]).chat_json("s-log",{})   # Gemini 冷卻中：跳過
+        self.assertEqual(out,{"ok":True})
+        rows=[json.loads(r.getMessage()) for r in seen.records]
+        self.assertEqual([(r["event"],r["model"],r["task"],r["outcome"]) for r in rows],
+                         [("llm","gemini:g","chat","failed"),("llm","ollama:q","chat","ok"),
+                          ("llm","gemini:g","chat","skipped"),("llm","ollama:q","chat","ok")])
+        self.assertNotIn("秘密","".join(r.getMessage() for r in seen.records))
+        llm_client._cooling.clear()
 
 if __name__=="__main__":
     unittest.main()
