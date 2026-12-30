@@ -69,6 +69,11 @@ def test_inventory_workflow(monkeypatch):
         assert alias["name"]=="地瓜"
         assert call("GET",f"/ingredients/{alias['id']}",token=u)["name"]=="地瓜"
         call("DELETE",f"/ingredients/{alias['id']}",token=u)
+        specific=call("POST","/ingredients",201,{"name":"板豆腐","storage":"refrigerated",
+                         "expiry_date":(today_tw()+timedelta(days=30)).isoformat()},u)
+        assert specific["name"]=="板豆腐"
+        assert call("GET",f"/ingredients/{specific['id']}",token=u)["name"]=="板豆腐"
+        call("DELETE",f"/ingredients/{specific['id']}",token=u)
         call("PUT",f"/kitchenware/{tid}/ownership",data={"owned":True},token=u)
         call("PUT",f"/kitchenware/{tid}/ownership",data={"owned":True},token=u)
         assert any(x["id"]==tid for x in call("GET","/kitchenware?owned=true",token=u))

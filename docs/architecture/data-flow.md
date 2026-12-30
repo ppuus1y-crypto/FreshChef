@@ -117,7 +117,7 @@ flowchart TB
 | 角色隔離 | `api(role, path)` 強制：admin 只能打 `/admin/*`，member 不能 | `kernel/security.py` 的 `require("user")` 與 `require("admin")`，JWT 的 `aud` 為 `freshchef-user` 或 `freshchef-admin` | 兩種角色的 token 不能互用 |
 | 日期與時區 | 只負責顯示：`toLocaleString('zh-TW',{timeZone:'Asia/Taipei'})`、`dashboard.ts` 用 `Intl.DateTimeFormat('sv-SE')` 取台北日期 | 所有「今天」都是 `today_tw()`（`kernel/clock.py`），效期狀態由後端算（`inventory/domain/expiry.py`） | 日期欄位為 `YYYY-MM-DD`，時間戳為 UTC ISO 加 `Z` |
 | i18n | 沒有 i18n 框架，介面文字直接寫在 `.ts`，繁體中文為唯一語言；`titles` 表在 `member.ts` | 錯誤訊息也是繁體中文，錯誤碼（`code`）才是穩定介面 | 前端依 `code`/status 判斷，不解析 `message` |
-| 食物比對、同義詞、效期規則 | 幾乎不做。例外：`intake-storage.ts` 從包裝文字抽保存方式、`market_rules.ts` 算價格合計 | `food_knowledge/domain/synonyms.py`、`backend/data/storage_rules.json`（`food_knowledge/domain/storage_rules.py` 載入）、`inventory/domain/expiry.py`、`recipes/domain/rules.py` | 前端把結果當資料顯示 |
+| 食物比對、同義詞、效期規則 | 幾乎不做。例外：`intake-storage.ts` 從包裝文字抽保存方式、`market_rules.ts` 算價格合計 | M3 入庫名稱別名：`inventory/domain/ingredient_names.py`；M4 食譜／飲食限制比對與效期規則：`food_knowledge/domain/synonyms.py`、`backend/data/storage_rules.json`（`food_knowledge/domain/storage_rules.py` 載入）、`inventory/domain/expiry.py`、`recipes/domain/rules.py` | 前端把結果當資料顯示 |
 | 錯誤追蹤 | 顯示 `x-request-id`（`errorText()` 附「請求編號」） | `kernel/observability.py` 的 `ObservabilityMiddleware` 為每個請求產生 32 位 hex ID | `X-Request-ID` header |
 
 ### 2.3 契約

@@ -3,6 +3,7 @@ from datetime import date
 
 from .errors import EstimateOutOfRange, UnknownCatalogEntry, UnknownOrInactiveCategory
 from .expiry import estimate_expiry
+from .ingredient_names import canonical_inventory_name, normalize_inventory_name
 from .ports import FoodKnowledge, ReferenceCatalog
 from .stock_batch import StockBatch
 
@@ -26,16 +27,17 @@ def register(owner_id, values, source, *, knowledge: FoodKnowledge, refs: Refere
     """
     values = dict(values)
     shelf_life = values.get("shelf_life")
-    normalized = knowledge.normalize(values["name"])
-    canonical_name = knowledge.canonical(normalized)
+    normalized = normalize_inventory_name(values["name"])
+    canonical_name = canonical_inventory_name(normalized)
     if canonical_name != normalized and values.get("expiry_date") is None:
         # An alias recognized from intake must not create a second stock entry when its canonical food
         # is already present. An explicitly supplied expiry identifies a separate batch and is kept.
-        match = next((b for b in remaining() if knowledge.canonical(b.name) == canonical_name), None)
+        match = next((b for b in remaining()
+                      if canonical_inventory_name(b.name) == canonical_name), None)
         if match is not None:
             return match, False
-    # Persist the shared standard name for every newly created batch, regardless
-    # of whether it came from manual entry, photo intake, or another caller.
+    # Persist only M3's curated naming aliases. M4's broader equivalence table
+    # remains available to matching and expiry logic without rewriting user names.
     values["name"] = canonical_name
     if values.get("purchase_date") is None:
         values["purchase_date"] = today

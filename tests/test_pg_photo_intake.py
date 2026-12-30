@@ -25,19 +25,22 @@ def test_photo_intake_persistence_atomicity_and_member_isolation(monkeypatch):
             call("POST","/auth/register",201,{"email":email,"password":pw,"display_name":"照片驗收"})
             users.append(call("POST","/auth/login",data={"email":email,"password":pw})["access_token"])
         user,other=users
-        candidates=[{"name":"鮮乳","purchase_date":"2026-12-22","storage":None},
-                    {"name":"高麗菜","purchase_date":"2026-12-22","storage":"refrigerated","shelf_life":"5 天"}]
+        candidates=[{"name":"蕃薯","purchase_date":"2026-12-22","storage":None},
+                    {"name":"鮮乳","purchase_date":"2026-12-22","storage":None},
+                    {"name":"板豆腐","purchase_date":"2026-12-22","storage":"refrigerated","shelf_life":"5 天"}]
         assert call("GET","/ingredients",token=user)==[]
-        # The second item references an invalid category; the first must also roll back.
-        call("POST","/ingredients/photo-intake",400,{"items":[candidates[0],{**candidates[1],"category_ids":[2**62]}]},user)
+        # The third item references an invalid category; the first two must also roll back.
+        call("POST","/ingredients/photo-intake",400,{"items":[candidates[0],{**candidates[2],"category_ids":[2**62]}]},user)
         assert call("GET","/ingredients",token=user)==[]
         rows=call("POST","/ingredients/photo-intake",201,{"items":candidates},user)
-        assert len(rows)==2 and all(x["review_pending"] for x in rows)
-        assert rows[0]["name"]=="牛奶"
+        assert len(rows)==3 and all(x["review_pending"] for x in rows)
+        assert [x["name"] for x in rows]==["地瓜","鮮乳","板豆腐"]
         assert rows[0]["expiry_date"] is None and rows[0]["storage"] is None
-        assert rows[1]["shelf_life"]=="5 天" and rows[1]["expiry_source"]=="estimated"
+        assert rows[2]["shelf_life"]=="5 天" and rows[2]["expiry_source"]=="estimated"
         ident=rows[0]["id"]
-        assert call("GET",f"/ingredients/{ident}",token=user)["name"]=="牛奶"
+        assert call("GET",f"/ingredients/{ident}",token=user)["name"]=="地瓜"
+        assert call("GET",f"/ingredients/{rows[1]['id']}",token=user)["name"]=="鮮乳"
+        assert call("GET",f"/ingredients/{rows[2]['id']}",token=user)["name"]=="板豆腐"
         assert call("GET","/ingredients",token=other)==[]
         call("GET",f"/ingredients/{ident}",404,token=other)
         call("PATCH",f"/ingredients/{ident}",404,{"review_pending":False},other)

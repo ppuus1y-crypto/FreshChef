@@ -54,7 +54,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 | 狀態 | 完成 |
 | PRD | §6.3 |
 | 介面 | API-011～015 `GET /ingredients`、`POST /ingredients`、`GET/PATCH/DELETE /ingredients/{id}` |
-| 實作 | `backend/inventory/interface/router.py`, `backend/inventory/interface/schemas.py`, `backend/inventory/interface/presenters.py`, `backend/inventory/application/use_cases.py`, `backend/inventory/domain/stock_batch.py`, `backend/inventory/domain/factory.py`, `backend/inventory/infrastructure/repository.py`, `backend/inventory/infrastructure/read_queries.py`, `frontend/src/inventory.ts` |
+| 實作 | `backend/inventory/interface/router.py`, `backend/inventory/interface/schemas.py`, `backend/inventory/interface/presenters.py`, `backend/inventory/application/use_cases.py`, `backend/inventory/domain/stock_batch.py`, `backend/inventory/domain/factory.py`, `backend/inventory/domain/ingredient_names.py`, `backend/inventory/infrastructure/repository.py`, `backend/inventory/infrastructure/read_queries.py`, `frontend/src/inventory.ts` |
 | 驗證 | `tests/test_pg_inventory.py`, `tests/test_inventory_schemas.py`, `tests/test_inventory_domain.py`, `tests/test_api.py`, `tests/test_pg_photo_intake.py`, `e2e/browser_workflow.py` |
 
 **規格**
@@ -66,7 +66,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 6. 系統應於建立時，若未提供 `purchase_date` 則以台北今日填入。
 7. 系統應於建立時驗證 `catalog_id` 存在、`category_ids` 皆存在且啟用；不符時應回 400。
 8. 系統應於修改時允許保留該批次已有但已停用的分類，不得因此拒絕該次修改。
-9. 系統應於建立時，若名稱經同義詞正規化後為別名、未提供 `expiry_date`，且冰箱已有同標準名的 remaining 批次，合併至該既有批次而不新增（見 BR-M3-03）。
+9. 系統應於建立時，若名稱依 M3 別名表正規化後不同於輸入、未提供 `expiry_date`，且冰箱已有同標準名的 remaining 批次，合併至該既有批次而不新增（見 BR-M3-03）。
 10. 系統不得因別名合併而在提供 `expiry_date` 時合併批次。
 11. 系統應以 `PATCH` 只更新請求中出現的欄位；請求為空物件、含非可空欄位為 `null`、含未知欄位、或日期格式非 `YYYY-MM-DD`（含年份小於 1000）時應回 400。
 12. 系統應將 `notes` 限制為不超過 65535 位元組、`shelf_life` 為 1～40 字元的字串。
@@ -74,7 +74,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 14. 系統應於 `GET /ingredients` 支援 `status`、`category_id`、`keyword`、`storage`、`sort_by`（status、category、purchase_date、expiry_date、opened_date、name）、`order`、`include_depleted`、`days` 查詢參數，預設 `sort_by=status`、`order=asc`、`include_depleted=false`、`days=3`；排序鍵為 null 的項目應排在最後。
 15. 系統應於回應中每批次包含 `status`、`category_ids`、`batch_source`、`expiry_source`、`review_pending`、`shelf_life`、`updated_at`（UTC）與非 null 的 `notes`（無備註為空字串）。
 16. 系統應僅接受 `PATCH` 將 `review_pending` 設為 `false`，不得接受 `true` 或其他值；`POST /ingredients` 不得接受 `review_pending`。
-17. 系統應於建立新批次時，將 `name` 正規化為共用同義詞表中的標準名稱；此規則應套用於手動新增、照片確認入庫及其他共用建檔路徑。若名稱不在同義詞表中，應保存經同一正規化函式處理的名稱（Unicode NFKC、去除前後空白及大小寫正規化）。
+17. 系統應於建立新批次時，依 M3 專用的明確別名表正規化 `name`；該表只收錄不改變食材品種、部位、切法或產品形態的詞形／名稱別名（例如「蕃薯」→「地瓜」、「胡蘿蔔」→「紅蘿蔔」）。不得以 M4 推薦、過敏與忌口比對使用的廣義同義詞表改寫庫存名稱；例如「板豆腐」、「豬絞肉」、「雞腿」、「牛肉片」、「蝦仁」、「鮮乳」、「米飯」與「牛番茄」應保留原名。此規則應套用於手動新增、照片確認入庫及其他共用建檔路徑。若名稱不在 M3 別名表中，應保存經 Unicode NFKC、去除前後空白及大小寫正規化後的名稱。M3 別名表位於 `backend/inventory/domain/ingredient_names.py`；M4 的廣義同義詞比對維持 `backend/food_knowledge/domain/synonyms.py` 的既有行為。
 
 **驗收準則**
 - Given 會員 A 建立食材 X；When 會員 B 對 X 呼叫 GET、PATCH、DELETE；Then 皆回 404，且 B 的 `GET /ingredients` 為空陣列（`tests/test_pg_inventory.py`）。
@@ -83,7 +83,8 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 - Given 請求 `PATCH /ingredients/{id}` body 為 `{}`；Then 回 400（同上）；Given body 為 `{"storage":"frozen"}`；Then 回 200 且 `expiry_date` 不變。
 - Given `IngredientCreate` 缺 `storage`、`PATCH` 帶 `storage:null`、`notes:null`、`quantity:3`、`expiry_date:"2026-2-3"` 或 `"0999-01-01"`；Then 驗證失敗（`tests/test_inventory_schemas.py`）。
 - Given 冰箱有 remaining「地瓜」；When 新增「蕃薯」且無 `expiry_date`；Then 回傳該既有批次；When 帶 `expiry_date`；Then 新增獨立批次；When 新增「地瓜」本名；Then 新增獨立批次（`tests/test_inventory_domain.py`）。
-- Given 尚無可合併的「地瓜」批次；When 以別名「蕃薯」建立新批次；Then 儲存內容與 API 回應的 `name` 都是「地瓜」；照片確認以「鮮乳」入庫時亦應儲存並回傳「牛奶」（`tests/test_inventory_domain.py`、`tests/test_pg_inventory.py`、`tests/test_pg_photo_intake.py`）。
+- Given 尚無可合併的「地瓜」批次；When 以別名「蕃薯」建立新批次；Then 儲存內容與 API 回應的 `name` 都是「地瓜」；照片確認入庫時「蕃薯」回傳「地瓜」，「鮮乳」與「板豆腐」保留原名（`tests/test_inventory_domain.py`、`tests/test_pg_inventory.py`、`tests/test_pg_photo_intake.py`）。
+- Given 冰箱有「豆腐」；When 以「板豆腐」建立批次且未提供 `expiry_date`；Then 新增「板豆腐」批次，不依 M4 的廣義同義詞關係合併成「豆腐」（`tests/test_inventory_domain.py`）。
 - Given 一筆食材已刪除；When `GET /ingredients/{id}`；Then 回 404（`tests/test_pg_inventory.py`）。
 - Given 建立食材時帶明天的 `expiry_date` 且未指定來源；Then `status` 為 `expiring`、`expiry_source` 為 `label`（同上）。
 
@@ -344,7 +345,7 @@ M3 管理會員冰箱內的食材批次：新增、修改、軟刪除、標示�
 |---|---|---|---|
 | BR-M3-01 | 一筆一批 | 每筆 `ingredients` 代表一次購買的一種食材批次；不計算數量 | `w1-api-draft.md`「批次與來源」；`backend/inventory/domain/stock_batch.py` |
 | BR-M3-02 | 已用完不可恢復 | depleted 不得回 remaining；要補貨須新增批次；`consume` 回 409、`PATCH` 回 400 | `StockBatch.change_status`；`use_cases._status_conflict`；`tests/test_pg_inventory.py` |
-| BR-M3-03 | 別名合併 | 名稱正規化後不同於標準名、未帶 `expiry_date`，且已有同標準名 remaining 批次時，不新增、回既有批次；帶 `expiry_date` 或本名相同則新增 | `backend/inventory/domain/factory.py`；`tests/test_inventory_domain.py` |
+| BR-M3-03 | 別名合併 | 名稱依 M3 明確別名表正規化後不同於輸入、未帶 `expiry_date`，且已有同標準名 remaining 批次時，不新增、回既有批次；帶 `expiry_date` 或本名相同則新增；M4 廣義同義詞不觸發 M3 批次合併 | `backend/inventory/domain/factory.py`、`backend/inventory/domain/ingredient_names.py`；`tests/test_inventory_domain.py` |
 | BR-M3-04 | 效期來源 | `label`（包裝／使用者指定日期）、`estimated`（M3 估算）、`unknown`；建立時有日期且來源預設為 `unknown` 則記為 `label`；估算成功記 `estimated`，失敗記 `unknown` | `factory.register`；`tests/test_inventory_domain.py`、`tests/test_photo_intake.py` |
 | BR-M3-05 | 批次來源 | `batch_source` 為 `confirmed_intake`、`shopping_restock`、null（遷移前）；由後端設定，與 `expiry_source` 分開 | `0002_m3_batch_source.py`；`backend/shopping/actions.py` |
 | BR-M3-06 | 效期狀態 | depleted → unknown → expired → expiring（含當天、`days` 天內）→ fresh；以台北日期計算 | `backend/inventory/domain/expiry.py`；`backend/kernel/clock.py` |
