@@ -37,7 +37,8 @@ def test_weekly_plan_workflow(monkeypatch):
         # 只用有據的既有合成 seed；至少有全套報價才可計畫。
         call("POST","/ingredients",201,{"name":"雞蛋","storage":"refrigerated"},u)
         first = verify_w2(client, call, u, v, request, monkeypatch, emails[0])
-        for _ in range(29):
+        oldest_free = call("POST", path, 201, request, u)["id"]
+        for _ in range(28):
             call("POST", path, 201, request, u)
         assert call("GET", f"{path}/{first}", token=u)["id"] == first
         before=call("GET","/ingredients",token=u)
@@ -47,10 +48,11 @@ def test_weekly_plan_workflow(monkeypatch):
         assert len(history) == 30 and history[0]["id"] == ident
         assert history == sorted(history, key=lambda row: (row["created_at"], row["id"]), reverse=True)
         assert call("GET", path, token=v) == []
-        call("GET", f"{path}/{first}", 404, token=u)
+        call("GET", f"{path}/{first}", token=u)
+        call("GET", f"{path}/{oldest_free}", 404, token=u)
         with transaction() as s:
             assert s.scalar(text("SELECT count(*) FROM weekly_meal_plans WHERE user_id=(SELECT id FROM users WHERE email=:email)"), {"email": emails[0]}) == 30
-            assert s.scalar(text("SELECT count(*) FROM weekly_meal_plan_days WHERE plan_id=:id"), {"id": first}) == 0
+            assert s.scalar(text("SELECT count(*) FROM weekly_meal_plan_days WHERE plan_id=:id"), {"id": oldest_free}) == 0
         assert p["scope"]=="dinner" and p["people"]==2 and len(p["days"])==7 and p["purchases"]
         assert p["estimated_total"]<=1500
         assert call("GET",route,token=u)==p
@@ -66,6 +68,24 @@ def test_weekly_plan_workflow(monkeypatch):
         assert call("POST",route+"/shopping",data=body,token=u)==merged
         assert call("GET","/ingredients",token=u)==before
         assert call("GET","/shopping/items",token=v)==[]
+        assert p["plan_number"] == 31
+        weeks = call("GET", f"{path}/{first}/weeks", token=u)
+        assert len(weeks) == 2
+        call("DELETE", f"{path}/{first}", 404, weeks, v)
+        call("DELETE", f"{path}/{first}", 409, [], u)
+        call("DELETE", f"{path}/{first}/apply/{weeks[0]}", 404, token=v)
+        call("DELETE", f"{path}/{first}/apply/{weeks[0]}", token=u)
+        assert call("GET", f"{path}/week/{weeks[0]}", token=u)["id"] is None
+        assert call("GET", f"{path}/{first}/weeks", token=u) == weeks[1:]
+        call("DELETE", f"{path}/{first}", 200, weeks[1:], u)
+        assert call("GET", f"{path}/week/{weeks[1]}", token=u)["id"] is None
+        call("DELETE", route, 200, [], u)
+        assert call("GET", "/shopping/items", token=u) == merged
+        assert call("POST", path, 201, request, u)["plan_number"] == 32
+        # Fill the last slot before testing protected weeks.
+        p = call("POST", path, 201, request, u)
+        route = f"{path}/{p['id']}"
+        verify_retention(call, u, request)
         verify_egg_allergy(call, u, request, monkeypatch)
         # 改變家庭限制及廚具不影響已儲存快照；新計畫則應拒絕無可行條件。
         call("POST","/family/members",201,{"name":"測試","allergens":["鹽"]},u)
@@ -191,6 +211,17 @@ def verify_w2(client, call, u, v, request, monkeypatch, email):
     assert call("GET", f"/meal-plans/{ident}", token=u)["days"] == days
     with transaction() as s:
         assert s.scalar(text("SELECT count(*) FROM weekly_meal_plan_days WHERE plan_id=:id"), {"id": ident}) == 7
+    other_week = (start + timedelta(days=7)).isoformat()
+    apply_path = f"/meal-plans/{ident}/apply/{other_week}"
+    history = call("GET", "/meal-plans", token=u)
+    call("POST", apply_path, 404, {}, v)
+    call("POST", f"/meal-plans/{ident}/apply/{start + timedelta(days=1)}", 422, {}, u)
+    for _ in range(2):
+        assert call("POST", apply_path, 200, {}, u)["id"] == ident
+    assert call("GET", "/meal-plans/week/" + other_week, token=u)["id"] == ident
+    assert call("GET", "/meal-plans/week/" + other_week, token=v)["id"] is None
+    assert call("GET", "/meal-plans", token=u) == history
+    assert call("GET", route, token=u)["id"] == ident
     rating = f"/meal-plans/{ident}/days/1/rating"
     call("PUT", rating, 404, {"stars":5}, v)
     voted = call("PUT", rating, 200, {"stars":5}, u)
@@ -203,3 +234,28 @@ def verify_w2(client, call, u, v, request, monkeypatch, email):
     again = call("POST", swap, data=dict(day=3, snapshot=preferred["snapshot"], signature=preferred["signature"]), token=u)
     assert again["preference_available"] and again["plan"]["estimated_total"] <= data["budget"]
     return ident
+
+
+def verify_retention(call, token, request):
+    from datetime import timedelta
+    from backend.kernel.clock import today_tw
+    today = today_tw()
+    monday = today - timedelta(days=today.weekday())
+    path = "/meal-plans"
+    full = call("GET", path, token=token)
+    assert len(full) == 30
+    for i, plan in enumerate(full):
+        week = monday + timedelta(weeks=i)
+        call("POST", f"{path}/{plan['id']}/apply/{week}", 200, {}, token)
+    call("POST", path, 409, request, token)
+    assert call("GET", path, token=token) == full
+    oldest = full[-1]["id"]
+    past = monday - timedelta(weeks=2)
+    call("POST", f"{path}/{oldest}/apply/{past}", 200, {}, token)
+    call("POST", path, 409, request, token)
+    call("DELETE", f"{path}/{oldest}/apply/{monday + timedelta(weeks=29)}", token=token)
+    new = call("POST", path, 201, request, token)
+    assert new["plan_number"] == full[0]["plan_number"] + 1
+    call("GET", f"{path}/{oldest}", 404, token=token)
+    assert call("GET", f"{path}/week/{past}", token=token)["id"] is None
+    assert call("GET", f"{path}/week/{monday}", token=token)["id"] == full[0]["id"]

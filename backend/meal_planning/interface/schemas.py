@@ -20,6 +20,7 @@ class MealPlanInput(StrictBody):
         except InvalidOperation: raise ValueError("預算不合法")
 
 class PreferencePreviewInput(StrictBody):
+    allow_freezing: bool = False
     people: Annotated[int, Field(ge=1, le=12)]
     dish_count: int | None = Field(default=None, ge=1, le=5, strict=True)
     preferences: bool = True

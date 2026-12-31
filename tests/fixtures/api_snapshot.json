@@ -605,6 +605,38 @@
    "operation_id": "operation_API_053"
   },
   {
+   "path": "/api/v1/meal-plans/{id}/weeks",
+   "methods": [
+    "GET"
+   ],
+   "name": "weekly_plan_weeks",
+   "operation_id": "weekly_plan_weeks"
+  },
+  {
+   "path": "/api/v1/meal-plans/{id}/apply/{start}",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "unassign_weekly_plan",
+   "operation_id": "unassign_weekly_plan"
+  },
+  {
+   "path": "/api/v1/meal-plans/{id}",
+   "methods": [
+    "DELETE"
+   ],
+   "name": "delete_weekly_plan",
+   "operation_id": "delete_weekly_plan"
+  },
+  {
+   "path": "/api/v1/meal-plans/{id}/apply/{start}",
+   "methods": [
+    "POST"
+   ],
+   "name": "apply_weekly_plan",
+   "operation_id": "apply_weekly_plan"
+  },
+  {
    "path": "/api/v1/meal-plans",
    "methods": [
     "POST"
@@ -693,6 +725,6 @@
    "operation_id": null
   }
  ],
- "route_count": 86,
+ "route_count": 90,
  "openapi_sha256": "a7429a1c8d704d064262e5d524460df20d14608e48438678a6e2650490fc14b9"
 }

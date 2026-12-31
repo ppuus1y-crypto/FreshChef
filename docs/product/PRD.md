@@ -50,7 +50,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 | P1 | 不清楚冰箱裡有什麼、什麼快到期，食材放到過期才丟 | M3 庫存與效期、M1 到期通知、M2 拍照入庫降低登記成本 |
 | P2 | 手上有食材，但不知道能煮什麼；缺料、缺廚具時更難決定 | M4 今日推薦（四組排序、缺料／缺廚具標示）、對話找食譜 |
 | P3 | 家人有過敏、宗教或健康上的忌口，人工比對食譜容易漏 | M1 家庭成員限制、M4 過敏從嚴展開與 20 種對話飲食限制 |
-| P4 | 一週要煮什麼、要花多少錢，事前難以估算 | M6 一週菜單（預算、人數、庫存扣抵、整包估價） |
+| P4 | 一週要煮什麼、要花多少錢，事前難以估算 | M6 一週菜單（預算、人數、完整用量估價） |
 | P5 | 採買時不知道哪家便宜，買完還要再手動登記入庫 | M7 採買清單、五家賣場即時查價、買完入庫 |
 | P6 | 推薦結果不反映個人口味 | M5 五星評價與偏好記憶 |
 
@@ -99,7 +99,7 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 ```
 註冊/登入 → 設定家庭與廚具 → 入庫（拍照辨識或手動）→ 效期追蹤與到期通知
    → 今日推薦／對話找食譜 → 完成料理（更新庫存）→ 評價（偏好）
-   → 一週菜單（預算、庫存扣抵）→ 加入採買 → 比價 → 買完入庫 → 回到效期追蹤
+   → 一週菜單（可選估價）→ 加入採買 → 比價 → 買完入庫 → 回到效期追蹤
 ```
 
 ### 5.2 User Stories（依模組）
@@ -271,13 +271,13 @@ FreshChef AI 是資策會專題的「AI 冰箱」網頁應用。會員在系統�
 
 | ID | P | 需求 | API／端點 | UI | 狀態 | 證據 |
 |---|---|---|---|---|---|---|
-| FR-M6-01 | P0 | 依週起日、七餐總預算（TWD）、人數 1～12 產生七天晚餐草稿；每日 1～5 道菜加 1 道主食，配菜整週不重複，可改選不估價預覽；無可行方案回 422 | 擴充 `POST /meal-plans/draft` | 16 | 完成 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/interface/schemas.py` |
+| FR-M6-01 | P0 | 依週起日、七餐總預算（TWD）、人數 1～12 產生七天晚餐草稿；每日 1～5 道菜加 1 道主食，配菜整週不重複，可改選不估價並保存；無可行方案回 422 | 擴充 `POST /meal-plans/draft` | 16 | 完成 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/interface/schemas.py` |
 | FR-M6-02 | P0 | 排除家庭過敏、忌口、未擁有廚具與會員 1～2 星料理（不受「套用偏好」開關影響）；可另排除不喜歡的食材 | `POST /meal-plans/draft` | 16 | 完成 | `docs/features/archive/weekly-menu/weekly-menu.md`「飲食限制與個人偏好」 |
 | FR-M6-03 | P1 | 主食與配菜分開篩選，按七餐完整需求估價，不讀取冰箱 | `POST /meal-plans/draft` | 16、17 | 完成 | `backend/meal_planning/domain/planner.py` |
 | FR-M6-04 | P1 | 估價：賣場報價按整包計 → 缺零售價時用農糧署批發行情（AMIS）或固定參考價；行情快取放 Docker volume，超過 1 小時可觸發更新、兩次觸發間隔 ≥10 分鐘、超過 24 小時不採用 | `POST /meal-plans/draft` | 16 | 完成；快取為磁碟 JSON、節流狀態在 process 內 | `backend/pricing/infrastructure/price_cache.py`、`backend/pricing/infrastructure/amis.py`、`compose.full.yaml` `m6_markets`、`CHANGELOG.md`「M6 一週菜單與報價快取」 |
 | FR-M6-05 | P1 | 單日換菜：保留其他六天、排除原配菜、重算整週；找不到替代時保留原草稿 | 擴充 `POST /meal-plans/swap` | 16 | 完成 | `backend/meal_planning/interface/draft_router.py` |
 | FR-M6-06 | P0 | 草稿為簽章快照，有效 30 分鐘，按確認才保存；失效回 400 `INVALID_DRAFT` | 擴充 `POST /meal-plans/confirm` | 16 | 完成；草稿簽章與 JWT 共用金鑰 | `backend/meal_planning/interface/draft_router.py` |
-| FR-M6-07 | P1 | 每會員最多保留 30 筆計畫（第 31 筆移除最早一筆）；依週取回、依時間列表 | 擴充 `GET /meal-plans`、`GET /meal-plans/week/{start}`；API-060 `GET /meal-plans/{id}` | 16 | 完成 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/interface/router.py` |
+| FR-M6-07 | P1 | 每會員最多保留 30 筆計畫（優先淘汰未套用者，其次為僅套用於過去者，各自從最早保存者開始，本週及未來受保護）；依週取回、依時間列表 | 擴充 `GET /meal-plans`、`GET /meal-plans/week/{start}`；API-060 `GET /meal-plans/{id}` | 16 | 完成 | `backend/meal_planning/interface/draft_router.py`、`backend/meal_planning/interface/router.py` |
 | FR-M6-08 | P0 | 已保存計畫轉採買：核對整週待買量、勾選與調整後加入 M7；不扣冰箱庫存 | API-061 `POST /meal-plans/{id}/shopping` | 17 | 完成 | `backend/meal_planning/interface/router.py` |
 | FR-M6-09 | P2 | AI 調整候選順序；未啟用、逾時或輸出不可用時提示改用規則排程 | `POST /meal-plans/draft` | 16 | 完成（Docker 模式的 LLM 環境變數已傳入，預設關閉） | `backend/meal_planning/interface/draft_router.py` |
 | FR-M6-10 | P0 | 原契約一週預算晚餐（固定候選）保留可用 | API-059 `POST /meal-plans` | — | 完成；前端已改走 draft/confirm，不再呼叫此端點 | `backend/meal_planning/interface/router.py`；`frontend/src/meal_plans.ts` 無 POST `/meal-plans` |

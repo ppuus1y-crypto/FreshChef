@@ -1,5 +1,5 @@
 {
- "table_count": 32,
+ "table_count": 34,
  "tables": {
   "admin_logs": {
    "checks": [],
@@ -2001,7 +2001,7 @@
    "columns": {
     "budget": {
      "identity": false,
-     "nullable": false,
+     "nullable": true,
      "primary_key": false,
      "server_default": null,
      "type": "NUMERIC(12, 2)"
@@ -2029,7 +2029,7 @@
     },
     "estimated_total": {
      "identity": false,
-     "nullable": false,
+     "nullable": true,
      "primary_key": false,
      "server_default": null,
      "type": "NUMERIC(12, 2)"
@@ -2047,6 +2047,13 @@
      "primary_key": false,
      "server_default": null,
      "type": "SMALLINT"
+    },
+    "plan_number": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": false,
+     "server_default": null,
+     "type": "BIGINT"
     },
     "purchases": {
      "identity": false,
@@ -2093,6 +2100,81 @@
      "draft_signature"
     ]
    ]
+  },
+  "weekly_plan_assignments": {
+   "checks": [],
+   "columns": {
+    "plan_id": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": false,
+     "server_default": null,
+     "type": "BIGINT"
+    },
+    "user_id": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": true,
+     "server_default": null,
+     "type": "BIGINT"
+    },
+    "week_start": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": true,
+     "server_default": null,
+     "type": "DATE"
+    }
+   },
+   "foreign_keys": [
+    [
+     "plan_id",
+     "weekly_meal_plans.id",
+     "CASCADE"
+    ],
+    [
+     "user_id",
+     "users.id",
+     "None"
+    ]
+   ],
+   "indexes": [],
+   "primary_key": [
+    "user_id",
+    "week_start"
+   ],
+   "unique": []
+  },
+  "weekly_plan_counters": {
+   "checks": [],
+   "columns": {
+    "last_number": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": false,
+     "server_default": null,
+     "type": "BIGINT"
+    },
+    "user_id": {
+     "identity": false,
+     "nullable": false,
+     "primary_key": true,
+     "server_default": null,
+     "type": "BIGINT"
+    }
+   },
+   "foreign_keys": [
+    [
+     "user_id",
+     "users.id",
+     "CASCADE"
+    ]
+   ],
+   "indexes": [],
+   "primary_key": [
+    "user_id"
+   ],
+   "unique": []
   }
  }
 }

@@ -1,4 +1,5 @@
 """API-059～061：會員七晚餐預算規劃及快照轉採買。"""
+from datetime import date, timedelta
 from fastapi import APIRouter
 from sqlalchemy import select
 from ...kernel.envelope import ok, utc
@@ -24,7 +25,7 @@ from ..infrastructure.repository import SqlMealPlanRepository
 from .draft_router import router as weekly_router, weekly_restrictions
 from ..application.catalog import load_catalog
 from .schemas import MealPlanInput, PreferencePreviewInput
-from ..application.planner import build_menu, build_plan, NoFeasiblePlan
+from ..application.planner import build_menu, build_plan, order_by_storage, NoFeasiblePlan, saved_day_conflicts
 
 router=APIRouter(prefix="/api/v1")
 
@@ -51,14 +52,57 @@ def serialize(session,row,profile):
             continue
         key=rated_day(session, day)["preference_key"]
         days.append({**day,"preference_key":key,"rating":profile.stars.get(key)})
-    return dict(id=row.id,budget=float(row.budget),people=row.people,scope=row.scope,
-        estimated_total=float(row.estimated_total),days=days,purchases=row.purchases,created_at=utc(row.created_at))
+    return dict(id=row.id,plan_number=row.plan_number,budget=float(row.budget) if row.budget is not None else None,people=row.people,scope=row.scope,
+        estimated_total=float(row.estimated_total) if row.estimated_total is not None else None,days=days,purchases=row.purchases,created_at=utc(row.created_at))
 
 def owned(s,uid,ident,lock=False):
     q=select(WeeklyMealPlan).where(WeeklyMealPlan.id==ident,WeeklyMealPlan.user_id==uid)
     row=s.scalar(q.with_for_update() if lock else q)
     if row is None:fail(404,"NOT_FOUND","計畫不存在或不可存取")
     return row
+
+@router.get("/meal-plans/{id}/weeks", operation_id="weekly_plan_weeks")
+def weekly_plan_weeks(id: Ident, claims: Member):
+    with authorized(claims) as (s, user, _):
+        owned(s, user.id, id)
+        return ok(SqlMealPlanRepository(s).assigned_weeks(user.id, id))
+
+
+@router.delete("/meal-plans/{id}/apply/{start}", operation_id="unassign_weekly_plan")
+def unassign_weekly_plan(id: Ident, start: date, claims: Member):
+    with authorized(claims) as (s, user, _):
+        owned(s, user.id, id)
+        if not SqlMealPlanRepository(s).unassign(user.id, id, start):
+            fail(409, "WEEK_CHANGED", "該週計畫已變更，請重新整理。")
+        return ok({"week_start": start})
+
+
+@router.delete("/meal-plans/{id}", operation_id="delete_weekly_plan")
+def delete_weekly_plan(id: Ident, weeks: list[date], claims: Member):
+    with authorized(claims) as (s, user, _):
+        row = owned(s, user.id, id)
+        if SqlMealPlanRepository(s).assigned_weeks(user.id, id) != weeks:
+            fail(409, "WEEK_CHANGED", "套用週次已變更，請重新確認後再刪除。")
+        s.delete(row)
+        return ok({"id": id})
+
+
+@router.post("/meal-plans/{id}/apply/{start}", operation_id="apply_weekly_plan")
+def apply_weekly_plan(id: Ident, start: date, claims: Member):
+    if start.weekday() or start > date.max - timedelta(days=6):
+        fail(422, "INVALID_WEEK", "請選擇有效的週一起始日。")
+    with authorized(claims) as (s, user, _):
+        row = owned(s, user.id, id)
+        profile = weekly_profile(s, user.id, False)
+        restrictions = weekly_restrictions(s, user.id, False)
+        for day in row.days:
+            for item in day.get("courses", [day]):
+                if (blocked(profile, item.get("preference_key"), item["title"])
+                        or saved_day_conflicts(item, restrictions)):
+                    fail(422, "PLAN_CHANGED", "這份計畫與目前的評價或家庭限制不符，請選擇其他計畫。")
+        SqlMealPlanRepository(s).assign_week(row, start)
+        return ok({"id": row.id, "week_start": start})
+
 
 @router.post("/meal-plans",status_code=201,operation_id="post_meal_plans")
 def create(data:MealPlanInput,claims:Member):
@@ -72,7 +116,6 @@ def create(data:MealPlanInput,claims:Member):
         # 每個報價完整複製到 JSONB，不透過外鍵重新計價。
         plans=SqlMealPlanRepository(s)
         saved=plans.add(MealPlan(owner_id=u.id,budget=data.budget,people=data.people,estimated_total=total,days=days,purchases=purchases))
-        plans.trim_history(u.id)
         return ok(serialize(s,plans.row(saved.id),profile))
 
 def build_preference_preview(rows,people,foods,tools,owned_ids,restrictions,profile,today):
@@ -106,15 +149,15 @@ def preference_preview(data:PreferencePreviewInput,claims:Member):
         if data.dish_count:
             try:
                 _, days, _ = build_menu(load_catalog(s, []), data.people, household.owned_tool_names(s,u.id),
-                                  restrictions, profile, data.dish_count)
+                                  restrictions, profile, data.dish_count, allow_freezing=data.allow_freezing)
             except NoFeasiblePlan as exc:
                 fail(422, "NO_FEASIBLE_PLAN", str(exc))
-            return ok(days)
+            return ok(order_by_storage(days))
         foods,tools,owned_ids=[],household.active_tools(s),household.owned_tool_ids(s,u.id)
         try:
             days=build_preference_preview(catalog_rows(s),data.people,foods,tools,owned_ids,restrictions,profile,today)
         except NoFeasiblePlan as exc: fail(422,"NO_FEASIBLE_PLAN",str(exc))
-        return ok(days)
+        return ok(order_by_storage(days))
 
 @router.get("/meal-plans/{id}",operation_id="get_meal_plans_id_")
 def get(id:Ident,claims:Member):

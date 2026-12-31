@@ -285,7 +285,13 @@ M4 的 apply_preferences 已接上 M5 評價資料：關閉時不影響推薦排
 
 - 草稿與不估價預覽共用選填欄位 `dish_count`（整數 1～5）、`preferences` 與 `exclude`。例如不估價預覽可送 `{"people":2,"dish_count":3,"preferences":true,"exclude":false}`。有指定道數時，每日 `courses` 第一項是主食，後續為指定道數的菜。使用各項的 `catalog_id` 評分，內建白飯無目錄編號。省略道數時維持原單道格式。
 - `POST /api/v1/meal-plans/draft`（`post_meal_plans_draft`）：依預算、人數、廚具與飲食限制排出一週草稿，依完整用量估價，不查庫存。
-- `POST /api/v1/meal-plans/swap`（`post_meal_plans_swap`）：換掉草稿中指定日的整餐，保留菜數與其餘六天，回傳新的 snapshot 與簽章。
+- `POST /api/v1/meal-plans/swap`（`post_meal_plans_swap`）：指定 day（1～7）換整餐，或加 course（0 主食、1～5 菜）換單道，保留菜數與其餘六天，回傳新的 snapshot 與簽章。
 - `POST /api/v1/meal-plans/confirm`（`post_meal_plans_confirm`）：驗證簽章並保存；相同草稿重送回原結果（冪等）。
 - `GET /api/v1/meal-plans/week/{start}`（`get_meal_plans_week_start`）：取得指定週一開始的已保存計畫。
 - `GET /api/v1/meal-plans`（`get_meal_plans`）：列出會員已保存的計畫。
+
+- `POST /api/v1/meal-plans/{id}/apply/{start}`（`apply_weekly_plan`）將本人的計畫套用到指定週一，不複製計畫。
+- `DELETE /api/v1/meal-plans/{id}/apply/{start}`（`unassign_weekly_plan`）只取消該週，對應已變更回 409。
+- `GET /api/v1/meal-plans/{id}/weeks`（`weekly_plan_weeks`）列出本人的計畫已套用的週一日期，依日期遞增。
+- `DELETE /api/v1/meal-plans/{id}`（`delete_weekly_plan`）請求本文為上述日期陣列（未套用傳 `[]`），不同回 409，成功刪除計畫及週次關聯。以上操作均驗證會員所有權。
+- 新版草稿包含 `week_start`、`people`、`dish_count`、`allow_freezing` 與 `estimate`。不估價傳 `estimate: false` 並省略預算，仍可確認保存。列表及已保存計畫的 `plan_number` 為會員顯示編號，請求路徑一律使用 `id`。

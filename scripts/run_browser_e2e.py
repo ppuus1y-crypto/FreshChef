@@ -28,17 +28,18 @@ def main():
             raise RuntimeError("請先執行 frontend/npm ci 及 npm run build")
         from playwright.sync_api import sync_playwright
         from e2e.browser_workflow import run
+        seed_weekly_catalog = None
         if args.profile=="fixture":
             from e2e.browser_fixture import serve_fixture
             server=serve_fixture(dist,username,password)
         else:
-            from e2e.postgres_server import serve_postgres
+            from e2e.postgres_server import serve_postgres, seed_weekly_catalog
             server=serve_postgres(dist,username,password,tag)
         with server as base, sync_playwright() as pw:
             browser=pw.chromium.launch(headless=True,executable_path=args.chromium)
             try:
                 report["browser"]=browser.version
-                run(browser,base,tag,password,username,report["cases"])
+                run(browser,base,tag,password,username,report["cases"],prepare_weekly=seed_weekly_catalog)
             finally:
                 browser.close()
         assert len(report["cases"])==15 and all(c["status"]=="PASS" for c in report["cases"])

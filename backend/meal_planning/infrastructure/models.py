@@ -12,12 +12,13 @@ class WeeklyMealPlan(Base):
     __tablename__="weekly_meal_plans"
     id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)
     user_id: Mapped[int]=mapped_column(ForeignKey("users.id"))
+    plan_number: Mapped[int]=mapped_column(BigInteger)
     draft_signature: Mapped[str|None]=mapped_column(String(64), unique=True)
     week_start: Mapped[date|None]=mapped_column(Date)
-    budget: Mapped[Decimal]=mapped_column(Numeric(12,2))
+    budget: Mapped[Decimal|None]=mapped_column(Numeric(12,2))
     people: Mapped[int]=mapped_column(SmallInteger)
     scope: Mapped[str]=mapped_column(String(32),server_default="dinner")
-    estimated_total: Mapped[Decimal]=mapped_column(Numeric(12,2))
+    estimated_total: Mapped[Decimal|None]=mapped_column(Numeric(12,2))
     days: Mapped[list]=mapped_column(JSONB)
     purchases: Mapped[list]=mapped_column(JSONB)
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
@@ -27,3 +28,16 @@ class WeeklyMealDay(Base):
     plan_id: Mapped[int] = mapped_column(ForeignKey("weekly_meal_plans.id", ondelete="CASCADE"), primary_key=True)
     day: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
     meal: Mapped[dict] = mapped_column(JSONB)
+
+
+class WeeklyPlanAssignment(Base):
+    __tablename__ = "weekly_plan_assignments"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    week_start: Mapped[date] = mapped_column(Date, primary_key=True)
+    plan_id: Mapped[int] = mapped_column(ForeignKey("weekly_meal_plans.id", ondelete="CASCADE"))
+
+
+class WeeklyPlanCounter(Base):
+    __tablename__ = "weekly_plan_counters"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    last_number: Mapped[int] = mapped_column(BigInteger)
