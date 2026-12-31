@@ -4,13 +4,25 @@
 
 ## 4.6.1 說明與優先級
 
-M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替會員安排週一到週日各一道晚餐。流程為「產生草稿 → 單日換菜 → 確認保存 → 取回 → 轉成採買清單」。草稿與換菜都不寫入資料庫；只有確認才保存。所有步驟都不扣減冰箱庫存。
+會員的計畫顯示編號從 #1 起算，僅用於顯示，取回時以資料庫 ID 及會員權限驗證。清單依儲存時間由新到舊。「預覽計畫」僅預覽原菜單，不改變目標週。「套用計畫」將選取的已保存計畫指派到月曆選取的週一，重新整理仍保留，可再套用其他計畫。套用不複製計畫、不重算報價，也不占用額外保存名額。該週新確認的草稿優先，來源計畫被 30 筆保留規則移除時，其週次對應也會移除。
+
+草稿保留整天換菜按鈕。單道替換時另傳 `course`（0 為主食，1～5 為配菜位置），保留其餘料理，估價模式重新計算整週採買費用。
+
+一週預設按雞肉兩餐、豬肉兩餐、牛肉一餐、魚一餐、蝦一餐搜尋。食材受限或預算不足時可改用其他魚肉、蛋豆及可用菜色。主菜輪替是生成時的偏好，不限制手動換菜。手動換主菜可跨肉類或同類，優先略過最近換掉的料理。保留家庭限制、廚具、已知保存期限、配菜不重複、預算與同餐蔬菜不重複檢查。
+
+網頁預設勾選允許冷凍，未傳 `allow_freezing` 的舊用戶端維持原保存方式。只對 M3 有直接冷藏與冷凍資料且冷凍可延長期限的肉類與魚蝦使用冷凍天數。依最終日序標出週一需分裝的食材，其他同餐食材各自核對。未收錄食材仍需自行查核，未查詢冰箱庫存。
+
+一至五道菜都含主菜，兩道起搭配蔬菜，三道起可搭配一道湯，四道優先加入蛋豆，五道優先再搭配魚蝦或蛋豆及兩道蔬菜。候選方案依蛋白質輪替、搭配多樣性、冷藏優先、個人偏好與採買成本比較，相對權重為 35、25、20、10、10。低預算時重算完整採買包裝，優先利用剩餘預算增加主菜多樣性，並排除與同餐其他料理重複的蔬菜。
+
+新計畫至少要有四種主食，重新排序後仍須符合每種最多兩次且不連續。手動「換主食」不受次數與相鄰限制，在符合條件且未近期替換時優先選白飯。白米按整包計價，選擇時扣回舊主食並重算整週需求。主食、主菜、湯與配菜均按食材名稱比對蔬菜，含常見別名，不計入醬料及調味粉。
+
+會員選擇用餐人數、每日菜數與偏好，規劃七天晚餐。每晚固定一道主食，另選 1～5 道菜。估價模式依序產生草稿、換菜、確認保存、取回與轉採買。不估價模式也可換菜、評分、確認保存與取回，沒有報價或採買明細。兩種模式均使用 M3 食材保存知識庫排日序，不查詢會員冰箱庫存或實際到期日。
 
 | 需求 | 優先級 | 狀態（同 PRD §6.6） |
 |---|---|---|
 | FR-M6-01 | P0 | 完成 |
 | FR-M6-02 | P0 | 完成 |
-| FR-M6-03 | P1 | 完成（依賴 FR-M3-09 的備註數量） |
+| FR-M6-03 | P1 | 完成 |
 | FR-M6-04 | P1 | 完成；快取為磁碟 JSON、節流狀態在 process 內 |
 | FR-M6-05 | P1 | 完成 |
 | FR-M6-06 | P0 | 完成；草稿簽章與 JWT 共用金鑰 |
@@ -25,14 +37,14 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 
 | 編號 | 刺激 | 預期回應 | 關聯需求 |
 |---|---|---|---|
-| S-M6-01 | 會員選週一、預算 1500、4 人，按「產生一週草稿」（正常） | 200，回傳七天各一道晚餐、整包估價與簽章快照；`weekly_meal_plans` 無新增 | FR-M6-01、06 |
+| S-M6-01 | 會員選週一、預算 1500、4 人，按「產生一週草稿」（正常） | 200，回傳七天晚餐、整包估價與簽章快照；`weekly_meal_plans` 無新增 | FR-M6-01、06 |
 | S-M6-02 | `week_start` 不是週一，或缺 `budget`（錯誤） | 400（驗證錯誤） | FR-M6-01 |
-| S-M6-03 | 預算 100 小於可行最低估價（邊界） | 422 `LOW_BUDGET`，訊息含「預算不足，最低需 NT$…」與「目前預算可安排 N 天」；不縮減份量 | FR-M6-01 |
+| S-M6-03 | 預算 100 小於可行最低估價（邊界） | 422 `LOW_BUDGET`，訊息含「預算不足，最低需 NT$…」；不縮減份量 | FR-M6-01 |
 | S-M6-04 | 沒有符合廚具、限制與報價的七餐（錯誤） | 422 `NO_FEASIBLE_PLAN` | FR-M6-01、02 |
 | S-M6-05 | 家庭成員過敏「雞蛋」，產生草稿（安全） | 草稿不含蛋類食材、步驟或菜名 | FR-M6-02 |
 | S-M6-06 | 會員已把某菜評為 1 或 2 星，未勾選「套用偏好」（安全） | 該菜仍不出現 | FR-M6-02 |
-| S-M6-07 | 冰箱有備註「庫存：6顆」的有標示效期雞蛋，計畫需 10 顆（正常） | 待買量為 4 顆；冰箱庫存不變 | FR-M6-03、08 |
-| S-M6-08 | 備註缺數量、只有估計效期或單位不能換算（邊界） | 該批庫存不抵扣採買量 | FR-M6-03 |
+| S-M6-07 | 冰箱有 6 顆雞蛋，計畫需 10 顆 | 待買量為 10 顆，冰箱紀錄不變 | FR-M6-03、08 |
+| S-M6-08 | 關閉估價並選擇 5 道菜 | 不要求預算，七天各有 5 道菜和 1 道主食 | FR-M6-01、03 |
 | S-M6-09 | 賣場零售價缺漏，農糧署批發行情可用（正常） | 以批發均價按重量估價，來源標示農糧署 | FR-M6-04 |
 | S-M6-10 | 行情快取空白且 `M6_MARKET_CACHE` 已設定（錯誤） | 503 `PRICE_PENDING`，提示稍後再試，並在背景嘗試更新 | FR-M6-04 |
 | S-M6-11 | 按「換週三的菜」（正常） | 200，只有第 3 天改變，整週估價重算 | FR-M6-05 |
@@ -41,7 +53,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 | S-M6-14 | 超過 30 分鐘、簽章錯誤或他人的草稿確認（錯誤） | 400 `INVALID_DRAFT` | FR-M6-06 |
 | S-M6-15 | 同一份草稿重送確認（邊界） | 201，回同一個 `id`，不新增計畫 | FR-M6-06 |
 | S-M6-16 | 草稿放置期間新增家人過敏，再確認（安全） | 422 `PLAN_CHANGED`，不保存 | FR-M6-06 |
-| S-M6-17 | 保存第 31 筆計畫（邊界） | 最早一筆被移除，列表維持 30 筆 | FR-M6-07 |
+| S-M6-17 | 保存第 31 筆計畫（邊界） | 依保護規則淘汰，全部受保護時回 409 | FR-M6-07 |
 | S-M6-18 | 取回尚無計畫的某週 | 200，`{"id": null}` | FR-M6-07 |
 | S-M6-19 | 他人讀取你的計畫、或對他人計畫轉採買（越權） | 404 `NOT_FOUND` | FR-M6-07、08 |
 | S-M6-20 | 計畫轉採買時帶入不在該計畫採買清單的品項 | 400，不寫入採買清單 | FR-M6-08 |
@@ -62,14 +74,14 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 | 驗證 | `tests/test_weekly.py`、`tests/test_meal_plan_schemas.py`、`tests/test_pg_meal_plans.py`、`e2e/browser_workflow.py` |
 
 **規格**
-1. 系統應接受 `week_start`（ISO 日期，須為週一）、`budget`（七餐總預算，TWD，1 至 1,000,000，最多兩位小數）、`people`（整數 1 至 12），以及選填布林 `exclude`、`preferences`（預設 false）。
+1. 系統應接受 `week_start`（ISO 日期，須為週一）、`budget`（七餐總預算，TWD，1 至 1,000,000，最多兩位小數）、`people`（整數 1 至 12），以及選填布林 `exclude`、`preferences`（預設 false）。 新版表單另傳整數 `dish_count`（1～5），未傳時保留原單道料理介面。
 2. 系統不得接受額外欄位，也不得接受字串或布林型態的 `budget`、`people`；不合法時應回 400。
-3. 系統應回傳七天各一道晚餐（`day` 1 至 7）、每日食材與步驟、整包採買清單 `purchases`、整數的 `estimated_total`、`mode`、`preference_available`、`snapshot` 與 `signature`。
-4. 系統不得使同一週出現重複的菜名。
+3. 系統應回傳七天晚餐（`day` 1 至 7）、每日食材與步驟、整包採買清單 `purchases`、整數的 `estimated_total`、`mode`、`preference_available`、`snapshot` 與 `signature`。
+4. 同一週不得重複配菜。新計畫每種主食最多兩次且不能相鄰，多道菜的每日明細放在 `courses`，第一項固定為主食。
 5. 系統應盡量避免連續兩天使用相同的主要食材類別。
-6. 系統應把最近到期的食材安排在前幾天，並在該日標示 `fresh`（優先使用的食材）。即期範圍為週起日與今日較晚者，到週起日後第 6 天為止。
+6. 系統不查詢會員庫存或實際到期日。每日以選填欄位 `storage_hint` 提供最短參考天數、保存方式、食材名稱及是否為同類推估。保留舊欄位 `fresh` 並回傳空陣列。
 7. 系統應保證 `estimated_total` 不超過 `budget`。
-8. 系統應在預算不足時回 422 `LOW_BUDGET`，訊息包含本次搜尋找到的最低估價與可安排天數；不得以縮減份量湊預算。
+8. 預算不足時回 422 `LOW_BUDGET`，提示本次搜尋找到的最低估價；不得以縮減份量湊預算。
 9. 系統應在沒有可行方案時回 422 `NO_FEASIBLE_PLAN`。
 10. 系統不得在產生草稿時寫入 `weekly_meal_plans` 或更動冰箱庫存。
 11. 系統應在回應中標明人數換算後的完整食材量（份量依人數成比例，不依預算縮減）。
@@ -78,7 +90,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 - Given 週起日為週一、預算 1500、人數 2 且會員擁有炒鍋與電鍋；When 呼叫草稿；Then 回 200，`plan.days` 長度為 7，七個 `title` 互不相同，`plan.estimated_total <= 1500`，且資料庫 `weekly_meal_plans` 筆數不變（`tests/test_pg_meal_plans.py` `verify_w2`）。
 - Given 缺少 `budget`；When 呼叫草稿；Then 回 400。
 - Given 預算 100；When 呼叫草稿；Then 回 422，訊息含「預算不足，最低需 NT$」。
-- Given 冰箱有名稱為「地瓜」、週起日到期的食材；When 產生草稿；Then 第 1 天的 `fresh` 含「地瓜」。
+- Given 冰箱有週一到期的地瓜；When 產生草稿；Then 每天的 `fresh` 皆為空陣列。
 - Given 七天主要食材類別為「雞肉、雞肉、豆製品、魚類、豬肉、雞蛋、菇類」；When 以規則排程；Then 相鄰兩天的 `main_group` 皆不同（`test_ai_avoids_adjacent_chicken_when_possible`）。
 - Given 預算 1000000、人數 12；When 規劃；Then 七天且每項採買量不超過 999999，總額等於各項合計（`test_maximum_people_precision`）。
 - Given `budget=1.001`、`0`、`1000001`、`"100"`、`true`、`NaN` 或 `people=13`、`1.5`、`true`；When 驗證；Then 全部被拒（`test_validation_bounds`）。
@@ -86,7 +98,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 **備註**
 - PRD 未列出 `budget` 的上下限、小數限制與「`week_start` 須為週一」；以上取自 `MealPlanInput` 與 `Draft.monday`（程式）。週一檢查沒有專屬自動化測試。
 - 草稿的 `estimated_total` 為整數（整包估價逐項無條件進位後加總）；`weekly_meal_plans.estimated_total` 為 NUMERIC(12,2)。
-- 搜尋以 beam search 擴充候選，細節不屬於需求。
+- 多道菜依家庭限制、偏好及主食材搭配挑選。超出預算時另試低成本組合，不保證全域最低價。
 
 #### FR-M6-02　飲食限制、廚具與低星料理排除
 
@@ -121,37 +133,29 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 - 評價的寫入與星等規則屬 M5，見 [4.5](05-preference.md) FR-M5-02、FR-M5-03。
 - `weekly_restrictions` 的來源為 `restrictions_for()`；`kind` 為 `allergen` 或 `avoid` 的限制永遠納入，其餘 `kind`（即「不喜歡」）只在 `exclude` 為 true 時納入（依程式篩選條件）。
 
-#### FR-M6-03　庫存扣抵
+#### FR-M6-03　完整用量與主食分類
 
 | 屬性 | 內容 |
 |---|---|
 | 優先級 | P1 |
-| 狀態 | 完成（依賴 FR-M3-09 的備註數量） |
+| 狀態 | 完成 |
 | PRD | §6.6 |
-| 介面 | `POST /meal-plans/draft`、`POST /meal-plans/swap`（無獨立端點） |
-| 實作 | `backend/meal_planning/application/stock.py`（`fridge`、`AMOUNT`）、`backend/meal_planning/domain/allocation.py`（`allocate`、`applied`）、`backend/meal_planning/domain/measures.py`、`backend/meal_planning/domain/planner.py`、`backend/inventory/infrastructure/repository.py`（`labelled_in_window`）、`frontend/src/meal_plans.ts`（`stockSummary`，UI 16、17） |
-| 驗證 | `tests/test_weekly.py`（`test_weekly_batches_by_meal_date`、`test_amis_report_and_net_cost`、`test_reprice_after_ai_moves_dinner_past_expiry`、`test_weekly_units`）、`tests/test_meal_plan_schemas.py` |
+| 介面 | `POST /meal-plans/draft`、`POST /meal-plans/swap`、`POST /meal-plans/preference-preview` |
+| 實作 | `backend/meal_planning/domain/planner.py`、`backend/meal_planning/domain/catalog_options.py`、`backend/meal_planning/application/planner.py`、`frontend/src/meal_plans.ts` |
+| 驗證 | `tests/test_weekly.py`（`test_staples`、`test_courses_and_full_cost`）、`tests/test_pg_meal_plans.py` |
 
 **規格**
-1. 系統應只把狀態為「剩餘」、效期來源為包裝標示（`label`）、效期不早於「週起日與今日較晚者」、且購買日不晚於今日的食材視為可抵扣庫存。
-2. 系統應從冰箱備註讀取庫存量；備註須單獨一行，格式為「庫存：<數字><單位>」，單位限公斤、公克、克、kg、g、公升、毫升、ml、cc、l、顆、粒，且整則備註只能有一個符合的行。
-3. 系統不得抵扣缺少數量、數量為 0、只有估計效期、單位無法換算或單位與計價單位不同的庫存。
-4. 系統應依各用餐日分配庫存：某批庫存只能抵扣在其效期當日（含）以前的用餐日，且先使用較早到期的批次。
-5. 系統應以「七餐總需求減去庫存抵扣」作為待買量，再估價。
-6. 系統不得因規劃、換菜、保存或轉採買而修改庫存資料。
-7. 系統應在沒有零售或批發報價的食材僅靠庫存抵扣時，要求庫存涵蓋整週用量；不足則該菜不入選。
+1. 每餐固定一道以米為基底的主食。依食譜名稱與食材排除主配菜混合料理，仍須遵守家庭限制。
+2. 每餐另選 1～5 道菜，最多一道湯。缺乏足量候選時應提示使用者調整條件。
+3. 估價及換菜須以七餐完整用量合併同食材、同單位需求，再計算包數及總額。
+4. 不估價時以 `estimate: false` 建立簽章草稿，不要求預算。確認後預算和估價為空，採買明細為空陣列。可依食譜評分。
 
 **驗收準則**
-- Given 豆腐庫存 [(第 1 天到期, 200 克), (第 5 天到期, 100 克)]、餐次需 150 克、180 克、100 盒；When 分配；Then 共抵扣 250 克，單位為「盒」者不抵扣；若餐次移到第 6 天以後則為空（`test_weekly_batches_by_meal_date`）。
-- Given 絲瓜需 500 克、庫存 200 克；When 規劃；Then 採買量為 300 克；庫存 500 克時採買清單為空（`test_amis_report_and_net_cost`）。
-- Given 沒有任何報價、庫存 500 克需 500 克；When 規劃；Then 總額為 0；庫存 499 克時回 `NoFeasiblePlan`。
-- Given 冰箱備註「庫存：6顆」的有效雞蛋；When 計畫需 10 顆；Then 待買量為 4 顆，冰箱庫存不被扣減（US-M6-03；邏輯由 `allocate` 與上列測試涵蓋，備註文字解析 `AMOUNT` 本身無專屬測試）。
-- Given AI 重排使某餐落在庫存批次到期後；When 重新計價；Then 回傳 None，改用原順序（`test_reprice_after_ai_moves_dinner_past_expiry`）。
+- Given 高麗菜飯、螞蟻上樹、高麗菜蛋豆腐飯；When 分類；Then 僅高麗菜飯進入主食候選，其餘兩者排除。
+- Given 選擇 5 道菜且候選足夠；When 產生預覽或草稿；Then 整週共 42 道料理，含 7 道主食。
+- Given 冰箱有足量白米；When 估價；Then 採買量仍為七餐需要的完整米量。
 - Given 單位「公克」「湯匙」「茶匙」「cc」；When 換算；Then 依程式內換算表（例如鹽 1 茶匙 = 5 克）轉成克或毫升（`test_weekly_units`）。
 
-**備註**
-- 備註數量為非正式欄位（PRD Q8 尚待決議是否正式化），故狀態標「依賴 FR-M3-09」。
-- 即期食材名單 `urgent` 另取「剩餘且效期落在週內」的食材名稱，不限效期來源。
 
 #### FR-M6-04　整包估價與行情快取
 
@@ -178,7 +182,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 
 **驗收準則**
 - Given 批發報表交易日距今超過 3 日或市場為「台北一」；When `parse_report`；Then 回空清單；符合者回 1 筆（絲瓜 30.8 元/公斤）（`test_amis_report_and_net_cost`）。
-- Given 絲瓜批發價 30.8 元/公斤，需 500 克、庫存 200 克；When 規劃；Then 總額 10、採買量 300 克；改為零售 250 克/35 元，庫存 200 克時總額 70、庫存 250 克時總額 35。
+- Given 絲瓜批發價每公斤 30.8 元，需 500 克；When 規劃；Then 估價 16 元。若採零售每包 250 克 35 元，則估價 70 元。
 - Given 快取檔觀測時間為 2 小時前且更新失敗；When `read_cache`；Then 報價仍採用且該品項列為過期；為 25 小時前時不採用（`test_market_failed_update_keeps_only_valid_cache`）。
 - Given `M6_WARM_CACHE=1` 且 `M6_MARKET_CACHE=/cache`；When 啟動；Then 呼叫預熱 1 次；路徑為空或 `M6_WARM_CACHE=0` 時 0 次（`test_market_startup`）。
 - Given 商品標題「冷凍高麗菜水餃 910g」「有機地瓜葉 250g」「無鹽奶油 100g」；When 比對；Then 不被當成高麗菜、地瓜、鹽（`test_weekly_market_packs_and_false_matches`）。
@@ -206,9 +210,9 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 1. 系統應接受 `{snapshot, signature, day}`，`day` 為 1 至 7 的整數；範圍外應回 400。
 2. 系統應先驗證草稿簽章、效期與擁有者（同 FR-M6-06），失敗回 400 `INVALID_DRAFT`。
 3. 系統應只替換指定的一天，其他六天的內容與順序不得改變。
-4. 系統不得選回目前另外六天的菜，也不得選回被換掉的那一道。
+4. 排除原計畫的所有配菜，換菜後維持同樣道數，新計畫每種主食最多兩次且不能相鄰。
 5. 系統應重新計算整週估價與採買清單，估價不得超過預算。
-6. 系統應優先避免再選到同一格先前被換掉的菜（以 `replaced` 歷史排序，最多保留 16 筆）。
+6. 舊版單道料理草稿仍以 `replaced` 紀錄近期換掉的菜。
 7. 系統應在找不到符合限制、預算與報價的替代時回 422 `NO_SWAP`，訊息為「換菜失敗，保留原草稿。…」，且不得改變任何已保存資料。
 8. 系統不得因換菜寫入資料庫；回應應含新的 `snapshot` 與 `signature`，30 分鐘有效期重新起算。
 9. 系統應在換菜時沿用該草稿簽章內記載的 `exclude` 與偏好開關。
@@ -221,7 +225,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 - Given 完整食材池且預算寬鬆；When 換掉非雞肉的一天；Then 替代菜不屬於雞肉類，且不在其餘六天與原標題之中（`test_full_pool_budget_and_variety`）。
 
 **備註**
-- PRD 寫「排除原七道」。程式對「其餘六天＋被換掉的那一道」硬排除；曾在先前換菜被換掉的菜（`replaced` 歷史）只降低順位，不是硬排除，因此連續多次換同一天時，早先被換掉的菜在候選耗盡時可能回來。
+- 多道菜換菜保留其他六天，僅重新搭配指定日的整餐。
 - 換菜的 `NoFeasiblePlan` 與 `BudgetShortfall`（子類別）都映射為 `NO_SWAP`，不會出現 `LOW_BUDGET`。
 
 #### FR-M6-06　草稿簽章快照與確認保存
@@ -259,19 +263,22 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 - `PLAN_CHANGED` 與重送冪等沒有出現在 PRD 的 FR-M6-06 敘述，屬程式實際行為；冪等查詢發生在 `PLAN_CHANGED` 檢查之前，已保存的相同簽章重送仍回原 `id`。
 - 草稿 `snapshot` 內的 `plan` 含 `user_id`，確認時以該值與 token 比對。
 
-#### FR-M6-07　保留 30 筆、取回與列表
+#### FR-M6-07　保留 30 筆、套用、取消、刪除與列表
 
 | 屬性 | 內容 |
 |---|---|
 | 優先級 | P1 |
 | 狀態 | 完成 |
 | PRD | §6.6 |
-| 介面 | `GET /meal-plans`（operationId get_meal_plans）、`GET /meal-plans/week/{start}`（operationId get_meal_plans_week_start）、`GET /meal-plans/{id}`（API-060，operationId get_meal_plans_id_） |
-| 實作 | `backend/meal_planning/interface/draft_router.py`（`history`、`by_week`）、`backend/meal_planning/interface/router.py`（`get`、`serialize`、`owned`）、`backend/meal_planning/infrastructure/repository.py`（`trim_history`、`recent`、`latest_id_for_week`）、`backend/meal_planning/domain/meal_plan.py`（`HISTORY_LIMIT=30`）、`alembic/versions/0011_weekly_days.py`、`frontend/src/meal_plans.ts`（`historyForm`） |
+| 介面 | `GET /meal-plans`（operationId get_meal_plans）、`GET /meal-plans/week/{start}`（operationId get_meal_plans_week_start）、`POST/DELETE /meal-plans/{id}/apply/{start}`、`GET /meal-plans/{id}/weeks`、`DELETE /meal-plans/{id}`、`GET /meal-plans/{id}`（API-060，operationId get_meal_plans_id_） |
+| 實作 | `backend/meal_planning/interface/draft_router.py`（`history`、`by_week`）、`backend/meal_planning/interface/router.py`（`get`、`serialize`、`owned`）、`backend/meal_planning/infrastructure/repository.py`（`make_room`、`recent`、`latest_id_for_week`）、`backend/meal_planning/domain/meal_plan.py`（`HISTORY_LIMIT=30`）、`alembic/versions/0011_weekly_days.py`、`frontend/src/meal_plans.ts`（`historyForm`） |
 | 驗證 | `tests/test_pg_meal_plans.py`、`e2e/browser_workflow.py` |
 
 **規格**
-1. 系統應在保存新計畫後，只保留該會員最新的 30 筆；超過時移除最早的（依 `created_at`、`id` 由新到舊排序後第 31 筆起）。
+1. 每位會員最多保存 30 筆。新增前優先淘汰未套用中最早保存者，其次為僅套用於過去週次中最早保存者（依 `created_at`、`id` 升冪）。以台灣時間週一為界，本週及未來已套用者受保護。全部受保護時回 409，保留原資料。
+   - 每位會員的 `plan_number` 永久遞增，刪除或淘汰不回收。更新時從既有最大編號接續。
+   - `DELETE /meal-plans/{id}/apply/{start}` 僅解除指定週，無舊計畫遞補。原始週起日僅供查閱。
+   - 刪除前由 `GET /meal-plans/{id}/weeks` 取得所有受影響的週一。確認後以相同日期陣列送出 `DELETE /meal-plans/{id}`，週次變更回 409。刪除會一併清除日列與週次設定，保留採買清單。
 2. 系統應在移除計畫時一併移除其七日列（`weekly_meal_plan_days` 級聯刪除）。
 3. 系統應在 `GET /meal-plans` 回傳該會員計畫列表，最多 30 筆，由新到舊，每筆含 `id`、`week_start`、`created_at`、`people`、`budget`；沒有計畫時回空陣列。
 4. 系統應在 `GET /meal-plans/week/{start}` 回傳該週最近保存的計畫 `{id}`；該週沒有計畫時 `id` 為 null；`start` 不是合法日期時回 400。
@@ -280,7 +287,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 7. 系統應在前端以「計畫編號、預算、人數、週起日、儲存時間」顯示取回下拉選單；沒有 `week_start` 的舊資料顯示「舊版計畫」。
 
 **驗收準則**
-- Given 會員已有 30 筆計畫；When 再保存 1 筆；Then `GET /meal-plans` 長度為 30、第 1 筆為最新，最早那筆 `GET /meal-plans/{id}` 回 404，且其日列為 0 筆（`tests/test_pg_meal_plans.py`）。
+- Given 會員已有 30 筆計畫；When 再保存 1 筆；Then `GET /meal-plans` 長度為 30、第 1 筆為最新，被淘汰的未套用計畫 `GET /meal-plans/{id}` 回 404，且其日列為 0 筆（`tests/test_pg_meal_plans.py`）。
 - Given 會員 V 沒有任何計畫；When `GET /meal-plans`；Then 回空陣列；`GET /meal-plans/week/{start}`（V）回 `{"id": null}`。
 - Given 已確認週起日 W 的計畫；When 重新整理並讀取該週；Then `GET /meal-plans/week/{W}` 回該計畫 id（`verify_w2`、`e2e/browser_workflow.py`）。
 - Given 計畫屬於 U；When V 讀 `GET /meal-plans/{id}`；Then 404。
@@ -288,7 +295,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 **備註**
 - `docs/operations/known-issues.md` K10「刷新推薦列表／週映射不保留」已過時：週映射現由 `week_start`（Alembic `0011`）與 `GET /meal-plans/week/{start}` 提供，建議更新該條目。
 - 舊版（`POST /meal-plans`）保存的計畫 `week_start` 為 NULL，不會被「依週取回」命中。
-- `trim_history` 由確認與舊端點共用，並在會員列鎖內執行（`authorized()`）。
+- `make_room` 由確認與舊端點共用，並在會員列鎖內執行（`authorized()`）。
 
 #### FR-M6-08　已保存計畫轉採買
 
@@ -305,7 +312,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 1. 系統應接受 `{items: [...]}`，件數 1 至 100，每項含名稱、單位與數量；`checked` 必須為 false，否則回 400。
 2. 系統應只接受屬於該計畫 `purchases`（名稱與單位完全相同）的項目；任一項不在計畫採買清單中應回 400，且整批不寫入。
 3. 系統應把確認的項目併入會員的待買採買清單：同名同單位（含同義名稱）已有待買項目時取較大需求，不得累加，重送不得使數量倍增。
-4. 系統應預設待買量為「七餐需求減庫存扣抵」後的數量，並允許會員勾選與調整數量（前端：0.001 至 999999，三位小數）。
+4. 系統應預設待買量為「七餐完整需求」後的數量，並允許會員勾選與調整數量（前端：0.001 至 999999，三位小數）。
 5. 系統不得修改冰箱庫存，也不得重算已保存的報價。
 6. 系統應回傳 200 與更新後的採買清單。
 7. 系統不得讓會員對他人的計畫轉採買；他人計畫 id 應回 404。
@@ -315,7 +322,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 - Given 項目含計畫外的「無關測試項目」；When U 呼叫；Then 400，`GET /shopping/items` 仍為空。
 - Given 項目為計畫第一項採買；When U 呼叫兩次；Then 兩次回應相同，清單只有 1 筆；`GET /ingredients` 前後相同；V 的採買清單為空。
 - Given 項目含 `"checked": true`；When 驗證；Then 被拒（`test_shopping_confirmation`）。
-- Given 計畫需絲瓜 500 克、庫存 200 克；When 轉採買；Then 預設需求為 300 克（`purchases` 取自 `test_amis_report_and_net_cost` 的結果）。
+- Given 計畫需絲瓜 500 克、庫存 200 克；When 轉採買；Then 預設需求為 500 克。
 
 **備註**
 - 採買清單的合併規則與入庫屬 M7（FR-M7-01、05），此處只定義 M6 側的輸入檢查。
@@ -333,22 +340,21 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 | 驗證 | `tests/test_weekly.py`（`test_expiry_precedes_llm_order`、`test_invalid_ai_falls_back`、`test_reprice_after_ai_moves_dinner_past_expiry`） |
 
 **規格**
-1. 系統應在 LLM 可用時，僅把七道菜名、即期食材名稱與（開啟偏好時）依偏好排序的菜名送給 AI，不得送出會員評價歷史。
+1. LLM 只接收每日料理名稱與偏好排序，不傳送冰箱資料或會員評價歷史。
 2. 系統應只接受 `{"order": [...]}` 且為 0 至 6 各出現一次的整數（不含布林）；其他回傳一律視為不可用。
 3. 系統應在 AI 回傳可用時，將 `mode` 設為「AI 排程」；不可用、逾時（`LLMError`）或沒有設定 LLM 時應設為「規則排程」。
-4. 系統應在任何模式下，仍以即期食材優先、避免相鄰同類主食材為最後的排序依據；AI 的順序只在這些規則同分時保留。
-5. 系統應在 AI 重排使庫存扣抵結果改變時重新估價；重新估價超出預算或不可行時，應改回規則順序排程。
+4. 多道菜模式假設週一一次採買，依 M3 預設保存方式，由週日往前挑選主食及配菜。已知最短保存天數必須至少涵蓋用餐日與週一的日差（週日為 6 天），週末優先保留耐放食材。未建檔食材不推定保存天數，請核對包裝。單日換菜與低預算選菜同樣排除已知天數不足的料理。無可行候選時提示調整條件。最後依最短保存天數排列，不讀取會員庫存。相同天數保留原排序，整餐無資料排後，仍遵守每種主食最多兩次且不能相鄰。換菜不移動其餘六天，仍檢查整週預算。
+5. 重排僅改變用餐日序，七餐總量與總價不變。
 6. 系統不得因 AI 不可用而回錯誤；預算、人數與勾選設定應保留。
 7. 系統應讓畫面在 `mode` 為「規則排程」時顯示「AI 未啟用或未能提供可用的排序，已改用規則排程」的警示。
 8. 系統應預設關閉所有 LLM 來源（`GEMINI_LLM_ENABLED` 預設 0、`OLLAMA_*` 預設空白）。
 
 **驗收準則**
-- Given AI 回 `{"order":[6,5,4,3,2,1,0]}`、即期食材為「地瓜」（第 4 道）；When 排程；Then `mode` 為「AI 排程」，第 1 天為地瓜那道，序為 `3,6,5,4,2,1,0`（即「3654210」），且 `missing_groups` 為 `["蔬菜","蛋白質"]`（`test_expiry_precedes_llm_order`）。
+- Given AI 回傳七天索引各一次；When 排程；Then 回傳「AI 排程」並保留每餐完整菜色。
 - Given AI 回 `None`、`[]`、`"invalid"`、`{}`、`{"order":[0,0,0,0,0,0,0]}`、含布林索引，或拋出 `LLMError("timeout")`；When 排程；Then `mode` 為「規則排程」，序為 `3,0,1,2,4,5,6`（`test_invalid_ai_falls_back`）。
-- Given AI 把某餐移到庫存批次到期之後；When 重新估價；Then 回 None 並改用原順序（`test_reprice_after_ai_moves_dinner_past_expiry`）。
 
 **備註**
-- PRD 寫「AI 調整候選順序」；程式中 AI 只對已選定的七道菜排日序（不增減候選），日序最後仍由規則排序決定（見規格 4）。
+- PRD 寫「AI 調整候選順序」；程式中 AI 只對已選定的七天晚餐排日序（不增減候選），日序最後仍由規則排序決定（見規格 4）。
 - 只攔截 `LLMError`；其他種類的例外由 `chat_json` 的實作決定，來源未載明。
 - 逾時秒數由 LLM 設定決定（`GEMINI_LLM_TIMEOUT_SECONDS` 預設 15、`OLLAMA_TIMEOUT_SECONDS` 預設 20，見 `compose.full.yaml`）。
 
@@ -391,12 +397,12 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 |---|---|---|
 | BR-M6-01 | 預算為七餐總額，非每日預算；單位 TWD | 筆記「安排一週晚餐」；`MealPlanInput` |
 | BR-M6-02 | 人數 1 至 12；份量依人數成比例，不依預算縮減 | `MealPlanInput`；API-059 描述 |
-| BR-M6-03 | 同一週不重複；盡量避免連續同主食材 | `build_plan`、`arrange` |
+| BR-M6-03 | 同一週配菜不重複，新計畫每種主食最多兩次且不能相鄰；盡量避免連續同主食材 | `build_menu`、`arrange` |
 | BR-M6-04 | 過敏、忌口、未擁有廚具、1～2 星料理為硬性排除；「不喜歡」食材只在 `exclude` 時排除 | `weekly_restrictions`、`blocked` |
-| BR-M6-05 | 庫存扣抵只影響估價與採買清單，不修改庫存；先抵扣較早到期批次 | `allocate`；PRD 附錄 A |
-| BR-M6-06 | 待買食材須有可計價的零售報價或批發行情，或庫存可涵蓋整週用量 | `price_needs`、`covered` |
+| BR-M6-05 | 採買量以七餐完整需求計，不讀取或更動冰箱 | `build_menu` |
+| BR-M6-06 | 估價模式須有可用報價，不估價模式無此限制 | `catalog_options`、`price_needs` |
 | BR-M6-07 | 草稿 30 分鐘有效，HMAC 簽章綁定會員；確認才保存，相同簽章冪等 | `preview`、`verified`、`confirm` |
-| BR-M6-08 | 每位會員最多保留 30 筆計畫，超過時移除最早一筆 | `HISTORY_LIMIT` |
+| BR-M6-08 | 每位會員最多保留 30 筆計畫，額滿時優先淘汰未套用計畫，保護本週及未來週次 | `HISTORY_LIMIT` |
 | BR-M6-09 | 已保存計畫的報價與日菜為快照，不隨行情或評價自動變動 | 前端說明；FR-M5-02 |
 | BR-M6-10 | 估價不含運費與促銷，僅為採買預算估算，非健康規劃 | `meal_plans.ts` 免責聲明 |
 
@@ -406,7 +412,6 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 |---|---|---|
 | `weekly_meal_plans` | 寫（confirm、`POST /meal-plans`）、讀 | `id`、`user_id`、`draft_signature`（VARCHAR 64，唯一，Alembic `0012`）、`week_start`（DATE，可空，Alembic `0011`）、`budget`、`people`、`scope`（預設 `dinner`）、`estimated_total`、`days`（JSONB）、`purchases`（JSONB）、`created_at`；索引 `weekly_lookup (user_id, week_start, id DESC)`（`0011`）；基礎檢查見 `database/001_schema.sql`（預算 1～1000000、人數 1～12、`estimated_total <= budget`、`days` 長度 7、`purchases` 非空） |
 | `weekly_meal_plan_days` | 寫、讀 | `plan_id`（外鍵、`ON DELETE CASCADE`）、`day`（1～7）、`meal`（JSONB）；主鍵 `(plan_id, day)`（Alembic `0011`） |
-| `ingredients` | 讀 | 剩餘、包裝標示效期、備註庫存量；即期食材名單 |
 | `recipe_catalog` | 讀 | 食譜、廚具、份量；摘要見 `load_catalog` |
 | `price_comparisons` | 讀 | 資料庫報價模式的展示報價；快取模式不使用 |
 | `recipes`、`recipe_ratings` | 讀、評價時寫 | 低星排除與偏好；見 4.5 |
@@ -418,7 +423,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 ## 4.6.5 介面需求
 
 **使用者介面**（UI-016 一週晚餐規劃、UI-017 採買快照，`frontend/src/meal_plans.ts`）：
-- UI 16：「顯示週」選擇器、「建立新計畫」表單（預算、人數、「另排除不喜歡的食材」、「套用偏好」）、草稿預覽（含單日「換週○的菜」按鈕、`mode` 與偏好狀態、冰箱扣抵明細、整包報價細節）、「確認並儲存計畫」、取回下拉選單、「偏好一週食譜（不估價）」表單、已保存計畫與每日五星。
+- UI 16：同一張「建立新計畫」卡片，第一列依序為預算、人數、每晚餐點，第二列為估算採買費用、套用偏好及排除不喜歡的食材。取消估價即隱藏預算。可展開每日料理，估價草稿可換菜、確認保存及取回。
 - UI 17：已保存計畫採買需求核對，逐項勾選與調整數量，送出前以瀏覽器對話框確認。
 - 提示：草稿保留 30 分鐘；表單輸入變動時清除預覽；產生草稿期間不得重複送出。
 
@@ -462,12 +467,11 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 
 - 報價快取為磁碟 JSON，更新節流在 process 記憶體；多 worker 或多副本會各自計時、可能重複抓取（PRD §6.6 狀態欄）。
 - 草稿簽章與 JWT 共用同一金鑰；更換金鑰使未確認草稿失效（PRD §6.6 狀態欄）。
-- 庫存扣抵依賴備註文字「庫存：數字＋單位」，數量尚未是正式欄位（PRD Q8）；備註解析沒有專屬自動化測試。
 - 好市多報價需 Chromium，背景更新與 M7 即時查詢爭用瀏覽器時可用 `M6_SKIP_BROWSER_REFRESH=1` 緩解（`CHANGELOG.md`）。
 - 第一次啟動且快取尚空時，草稿回 503 `PRICE_PENDING`，需等待背景更新。
 - 舊版 `POST /meal-plans` 與 draft/confirm 為兩代實作並共用同一資料表（PRD R-11、Q5）；舊版保存的計畫沒有 `week_start`。
 - 換菜的候選耗盡時回 422 `NO_SWAP`，不會放寬限制。
-- 偏好一週食譜（FR-M5-05）不估價，與預算計畫分開（見 4.5）。
+- 兩種模式共用 M6 草稿與確認端點，保留原有 M5 預覽端點。
 - 原契約 YAML 對 API-059、API-060 的實作狀態標示過時。
 - 週起日須為週一的檢查與草稿過期（30 分鐘）沒有專屬時間流逝測試；`PRICE_PENDING` 無自動化測試。
 - 隔離 PG 測試需 `FRESHCHEF_PG_TEST=1` 與 5434 埠隔離資料庫，預設略過；瀏覽器 E2E 需 Chromium。
@@ -489,7 +493,7 @@ M6 依週起日、七餐總預算（TWD）、用餐人數與冰箱庫存，替�
 | 庫存扣抵與預算估算（賣場報價整包計、批發行情或參考價、整數顯示、預算不足提示最低估價與天數、實際金額可能不同） | FR-M6-04 規格 1、3、4、10；FR-M6-01 規格 8 |
 | 單日換菜（保留其他六天、排除原七道、重算費用、找不到時保留原草稿） | FR-M6-05 |
 | 保存與取回計畫（產生與換菜不寫入、30 分鐘、確認才保存、重新整理顯示該週最近計畫） | FR-M6-06、FR-M6-07 規格 4 |
-| 保存與取回計畫（30 筆上限、第 31 筆移除最早、下拉選單排序與顯示欄位） | FR-M6-07 |
+| 保存與取回計畫（30 筆上限、第 31 筆依套用狀態處理、下拉選單排序與顯示欄位） | FR-M6-07 |
 | 保存與取回計畫（可為計畫內料理評分） | 4.5 FR-M5-02（本檔不重述） |
 | 加入採買清單（核對扣庫存後待買食材、勾選、調整數量、加入 M7、不扣庫存） | FR-M6-08 |
 | 筆記未涵蓋的實作行為（`PLAN_CHANGED`、冪等確認、`PRICE_PENDING`、行情快取細節、舊版 `POST /meal-plans`） | 由程式與 `CHANGELOG.md` 補入 FR-M6-04、06、10；此部分筆記無對應段落 |

@@ -17,9 +17,9 @@ class PlanChanged(DomainError):
 @dataclass
 class MealPlan:
     owner_id: int
-    budget: float
+    budget: float | None
     people: int
-    estimated_total: float
+    estimated_total: float | None
     days: list
     purchases: list
     week_start: object = None
@@ -36,6 +36,5 @@ class MealPlan:
 class MealPlanRepository(Protocol):
     def find_id_by_signature(self, owner_id, signature) -> int | None: ...
     def add(self, plan: MealPlan) -> MealPlan: ...          # assigns plan.id and writes the per-day rows
-    def trim_history(self, owner_id) -> None: ...
     def latest_id_for_week(self, owner_id, week_start) -> int | None: ...
     def recent(self, owner_id) -> list: ...

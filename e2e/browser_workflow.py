@@ -9,7 +9,7 @@ from scripts.check_docker import synthetic_png
 from e2e.browser_fixture import RECIPE_NAME, SAMPLE_NAME
 
 
-def run(browser, base, tag, password, admin_name, report):
+def run(browser, base, tag, password, admin_name, report, *, prepare_weekly=None):
     contexts = []
     page_errors = []
     unexpected_external = []
@@ -225,6 +225,8 @@ def run(browser, base, tag, password, admin_name, report):
         step("E2E-10 賣場即時比價",market)
 
         def weekly():
+            if prepare_weekly:
+                prepare_weekly(tag)
             goto(a,"7")
             tool=next(t for t in direct(a,"GET","/kitchenware",200) if t["name"]=="電鍋")
             action(a,"PUT",f"/kitchenware/{tool['id']}/ownership",200,lambda:a.locator(f"#tool-{tool['id']}").click())
@@ -235,12 +237,18 @@ def run(browser, base, tag, password, admin_name, report):
             plan=action(a,"POST","/meal-plans/draft",200,lambda:submit(a,"#plan-form"))["plan"]
             expect(a.locator("#confirm-plan")).to_be_visible()
             ident=action(a,"POST","/meal-plans/confirm",201,lambda:submit(a,"#confirm-plan"))["id"]
-            expect(a.get_by_role("heading",name=f"已保存計畫 #{ident}")).to_be_visible()
+            expect(a.locator("#saved-plan h2")).to_have_text("本週食譜計畫")
+            saved = direct(a,"GET",f"/meal-plans/{ident}",200)
+            expect(a.locator("#saved-plan")).to_contain_text(f"計畫 #{saved.get('plan_number', ident)}")
+            expect(a.locator("#m6-week-status")).to_have_text(f"本週計畫 #{saved.get('plan_number', ident)}")
             a.reload()
             assert plan["scope"]=="dinner" and len(plan["days"])==7 and plan["estimated_total"]<=1500
-            expect(a.get_by_role("heading",name=f"已保存計畫 #{ident}")).to_be_visible()
+            expect(a.locator("#saved-plan h2")).to_have_text("本週食譜計畫")
+            saved = direct(a,"GET",f"/meal-plans/{ident}",200)
+            expect(a.locator("#saved-plan")).to_contain_text(f"計畫 #{saved.get('plan_number', ident)}")
+            expect(a.locator("#m6-week-status")).to_have_text(f"本週計畫 #{saved.get('plan_number', ident)}")
             expect(a.locator(".plan-metrics")).to_contain_text("七餐預算")
-            assert direct(a,"GET",f"/meal-plans/{ident}",200)["days"]==plan["days"]
+            assert saved["days"] == plan["days"]
             a.get_by_role("link",name="確認一週食材採買").click()
             expect(a.locator("#weekly-shopping")).to_be_visible()
             a.once("dialog",lambda d:d.accept())

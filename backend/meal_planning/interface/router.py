@@ -1,4 +1,5 @@
 """API-059～061：會員七晚餐預算規劃及快照轉採買。"""
+from datetime import date, timedelta
 from fastapi import APIRouter
 from sqlalchemy import select
 from ...kernel.envelope import ok, utc
@@ -10,7 +11,7 @@ from ...models import WeeklyMealPlan
 from ...recipes import api as recipes
 from ...household import api as household
 from ...household.api import restrictions_for
-from ...recipes.api import catalog_rows, snapshot, save_recipe, owned_recipe
+from ...recipes.api import catalog_rows, save_recipe, owned_recipe
 from ...kernel.clock import today_tw
 from ...recipes.api import legacy_key, features, annotate, catalog_key
 from ...recipes.api import profile_for, rating_for, save_rating
@@ -21,9 +22,10 @@ from ...shopping.api import merge_pending, shopping_list, ConfirmedItems
 from ..application.preferences import blocked, weekly_profile
 from ..domain.meal_plan import MealPlan
 from ..infrastructure.repository import SqlMealPlanRepository
-from .draft_router import router as weekly_router
+from .draft_router import router as weekly_router, weekly_restrictions
+from ..application.catalog import load_catalog
 from .schemas import MealPlanInput, PreferencePreviewInput
-from ..application.planner import build_plan, NoFeasiblePlan
+from ..application.planner import build_menu, build_plan, order_by_storage, NoFeasiblePlan, saved_day_conflicts
 
 router=APIRouter(prefix="/api/v1")
 
@@ -44,16 +46,63 @@ def rated_day(session, day):
 def serialize(session,row,profile):
     days=[]
     for day in row.days:
+        if "courses" in day:
+            days.append({**day, "courses": [dict(item, rating=profile.stars.get(item.get("preference_key")))
+                                           for item in day["courses"]]})
+            continue
         key=rated_day(session, day)["preference_key"]
         days.append({**day,"preference_key":key,"rating":profile.stars.get(key)})
-    return dict(id=row.id,budget=float(row.budget),people=row.people,scope=row.scope,
-        estimated_total=float(row.estimated_total),days=days,purchases=row.purchases,created_at=utc(row.created_at))
+    return dict(id=row.id,plan_number=row.plan_number,budget=float(row.budget) if row.budget is not None else None,people=row.people,scope=row.scope,
+        estimated_total=float(row.estimated_total) if row.estimated_total is not None else None,days=days,purchases=row.purchases,created_at=utc(row.created_at))
 
 def owned(s,uid,ident,lock=False):
     q=select(WeeklyMealPlan).where(WeeklyMealPlan.id==ident,WeeklyMealPlan.user_id==uid)
     row=s.scalar(q.with_for_update() if lock else q)
     if row is None:fail(404,"NOT_FOUND","計畫不存在或不可存取")
     return row
+
+@router.get("/meal-plans/{id}/weeks", operation_id="weekly_plan_weeks")
+def weekly_plan_weeks(id: Ident, claims: Member):
+    with authorized(claims) as (s, user, _):
+        owned(s, user.id, id)
+        return ok(SqlMealPlanRepository(s).assigned_weeks(user.id, id))
+
+
+@router.delete("/meal-plans/{id}/apply/{start}", operation_id="unassign_weekly_plan")
+def unassign_weekly_plan(id: Ident, start: date, claims: Member):
+    with authorized(claims) as (s, user, _):
+        owned(s, user.id, id)
+        if not SqlMealPlanRepository(s).unassign(user.id, id, start):
+            fail(409, "WEEK_CHANGED", "該週計畫已變更，請重新整理。")
+        return ok({"week_start": start})
+
+
+@router.delete("/meal-plans/{id}", operation_id="delete_weekly_plan")
+def delete_weekly_plan(id: Ident, weeks: list[date], claims: Member):
+    with authorized(claims) as (s, user, _):
+        row = owned(s, user.id, id)
+        if SqlMealPlanRepository(s).assigned_weeks(user.id, id) != weeks:
+            fail(409, "WEEK_CHANGED", "套用週次已變更，請重新確認後再刪除。")
+        s.delete(row)
+        return ok({"id": id})
+
+
+@router.post("/meal-plans/{id}/apply/{start}", operation_id="apply_weekly_plan")
+def apply_weekly_plan(id: Ident, start: date, claims: Member):
+    if start.weekday() or start > date.max - timedelta(days=6):
+        fail(422, "INVALID_WEEK", "請選擇有效的週一起始日。")
+    with authorized(claims) as (s, user, _):
+        row = owned(s, user.id, id)
+        profile = weekly_profile(s, user.id, False)
+        restrictions = weekly_restrictions(s, user.id, False)
+        for day in row.days:
+            for item in day.get("courses", [day]):
+                if (blocked(profile, item.get("preference_key"), item["title"])
+                        or saved_day_conflicts(item, restrictions)):
+                    fail(422, "PLAN_CHANGED", "這份計畫與目前的評價或家庭限制不符，請選擇其他計畫。")
+        SqlMealPlanRepository(s).assign_week(row, start)
+        return ok({"id": row.id, "week_start": start})
+
 
 @router.post("/meal-plans",status_code=201,operation_id="post_meal_plans")
 def create(data:MealPlanInput,claims:Member):
@@ -67,7 +116,6 @@ def create(data:MealPlanInput,claims:Member):
         # 每個報價完整複製到 JSONB，不透過外鍵重新計價。
         plans=SqlMealPlanRepository(s)
         saved=plans.add(MealPlan(owner_id=u.id,budget=data.budget,people=data.people,estimated_total=total,days=days,purchases=purchases))
-        plans.trim_history(u.id)
         return ok(serialize(s,plans.row(saved.id),profile))
 
 def build_preference_preview(rows,people,foods,tools,owned_ids,restrictions,profile,today):
@@ -76,7 +124,7 @@ def build_preference_preview(rows,people,foods,tools,owned_ids,restrictions,prof
     rows=[r for r in rows if r["required_kitchenware"] and set(r["required_kitchenware"])<=owned_names]
     lookup={catalog_key({"source":r["catalog_source"],"external_id":r["external_id"]}):r["catalog_id"] for r in rows}
     params={"servings":people,"difficulty":"all","allow_missing":True,
-            "exclude_dislikes":True,"prioritize_expiring":True,"count":len(rows)}
+            "exclude_dislikes":True,"prioritize_expiring":False,"count":len(rows)}
     valid=[annotate(r,profile) for r in catalog_recipes(rows,params,foods,tools,restrictions,require_stock=False)]
     valid=[r for r in valid if not blocked(profile,r["preference_key"],r["title"])]
     valid=rank_recipes(valid,params,foods,today,owned_ids)
@@ -96,11 +144,20 @@ def preference_preview(data:PreferencePreviewInput,claims:Member):
     """無預算估價的七日目錄食譜預覽；僅評價會持久化，不建立報價快照。"""
     with authorized(claims) as (s,u,_):
         today=today_tw()
-        foods,tools,owned_ids,restrictions=snapshot(s,u.id,{},today)
+        restrictions = weekly_restrictions(s, u.id, data.exclude)
+        profile = weekly_profile(s, u.id, data.preferences)
+        if data.dish_count:
+            try:
+                _, days, _ = build_menu(load_catalog(s, []), data.people, household.owned_tool_names(s,u.id),
+                                  restrictions, profile, data.dish_count, allow_freezing=data.allow_freezing)
+            except NoFeasiblePlan as exc:
+                fail(422, "NO_FEASIBLE_PLAN", str(exc))
+            return ok(order_by_storage(days))
+        foods,tools,owned_ids=[],household.active_tools(s),household.owned_tool_ids(s,u.id)
         try:
-            days=build_preference_preview(catalog_rows(s),data.people,foods,tools,owned_ids,restrictions,weekly_profile(s,u.id),today)
+            days=build_preference_preview(catalog_rows(s),data.people,foods,tools,owned_ids,restrictions,profile,today)
         except NoFeasiblePlan as exc: fail(422,"NO_FEASIBLE_PLAN",str(exc))
-        return ok(days)
+        return ok(order_by_storage(days))
 
 @router.get("/meal-plans/{id}",operation_id="get_meal_plans_id_")
 def get(id:Ident,claims:Member):
@@ -127,7 +184,7 @@ def rate_day(id:Ident,day:Ident,body:RecipeRatingInput,claims:Member):
         old=rating_for(s,u.id,key)
         if old:
             return ok(save_rating(s,owned_recipe(s,u.id,old.recipe_id),body.stars,[]))
-        foods,tools,_,_=snapshot(s,u.id,{},today_tw())
+        foods,tools=[],household.active_tools(s)
         raw=dict(title=item["title"],servings=plan.people,minutes=item.get("minutes"),
             difficulty=item.get("difficulty","medium"),ingredients=item["ingredients"],steps=item["steps"],
             required_kitchenware=item.get("required_kitchenware",[item["tool"]]),tags=[])

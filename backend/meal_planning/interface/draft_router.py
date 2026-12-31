@@ -1,4 +1,5 @@
 """W2 drafts are signed snapshots. Only confirmation writes a plan."""
+from typing import Literal
 from datetime import date, timedelta
 from decimal import Decimal
 import hashlib
@@ -6,11 +7,10 @@ import hmac
 import json
 import time
 import os
-from ..application.catalog import canonical, load_catalog
+from ..application.catalog import load_catalog
 from ..domain.meal_plan import MealPlan, PlanChanged
 from ..infrastructure.repository import SqlMealPlanRepository
 from ..application.preferences import weekly_profile, blocked
-from ..application.stock import fridge, applied
 from ...pricing.api import live_prices, refreshing
 
 from fastapi import APIRouter
@@ -18,12 +18,10 @@ from pydantic import Field, field_validator
 
 from ...kernel.envelope import ok
 from ...kernel.deps import Member
-from ...kernel.clock import today_tw
 from ...kernel.schemas import StrictBody
 from ...integrations.llm.client import get_llm_client, LLMError
-from ..application.planner import build_plan, reprice, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan
+from ..application.planner import build_menu, build_plan, order_by_storage, saved_day_conflicts, BudgetShortfall, NoFeasiblePlan, valid_staples
 from .schemas import MealPlanInput
-from ...inventory import api as inventory
 from ...pricing.api import get_offers
 from ...household import api as household
 from ...household.api import restrictions_for
@@ -40,7 +38,9 @@ GROUPS = {
 
 
 class Draft(MealPlanInput):
+    dish_count: int | None = Field(default=None, ge=1, le=5, strict=True)
     week_start: str
+    allow_freezing: bool = False
     exclude: bool = False
     preferences: bool = False
 
@@ -53,8 +53,23 @@ class Draft(MealPlanInput):
         return start.isoformat()
 
 
+class UnpricedDraft(StrictBody):
+    estimate: Literal[False]
+    people: int = Field(ge=1, le=12, strict=True)
+    dish_count: int = Field(ge=1, le=5, strict=True)
+    week_start: str
+    allow_freezing: bool = False
+    exclude: bool = False
+    preferences: bool = False
+
+    @field_validator("week_start")
+    @classmethod
+    def monday(cls, value):
+        return Draft.monday(value)
+
+
 class Confirmation(StrictBody):
-    snapshot: str = Field(max_length=100000)
+    snapshot: str = Field(max_length=500000)
     signature: str = Field(pattern="^[0-9a-f]{64}$")
 
 
@@ -68,12 +83,13 @@ def weekly_restrictions(session, uid, exclude_dislikes):
 
 
 def arrange(days, urgent, preferences, client, *, preserve_order=False):
+    original = list(days)
     mode = "規則排程"
     if client:
         try:
             result = client.chat_json(
-                '安排七晚晚餐，優先使用即期食材。只回傳 JSON {"order":[0,1,2,3,4,5,6]}，每個索引一次。',
-                {"meals": [d["title"] for d in days], "expiring": urgent, "preferences": preferences})
+                '安排七晚晚餐，依偏好搭配不同料理。只回傳 JSON {"order":[0,1,2,3,4,5,6]}，每個索引一次。',
+                {"meals": [d["title"] for d in days], "preferences": preferences})
             order = result.get("order") if isinstance(result, dict) else None
             if (isinstance(order, list) and all(type(i) is int for i in order)
                     and sorted(order) == list(range(7))):
@@ -98,6 +114,9 @@ def arrange(days, urgent, preferences, client, *, preserve_order=False):
         day["missing_groups"] = [k for k, group in GROUPS.items() if not names & group]
         day["day"] = len(result)+1
         result.append(day)
+    if (not preserve_order and result and result[0].get("courses")
+            and not valid_staples([d["courses"][0]["title"] for d in result])):
+        return arrange(original, urgent, None, None, preserve_order=True)
     return result, mode
 
 
@@ -112,26 +131,39 @@ def price_inputs(session):
 
 
 @router.post("/meal-plans/draft",operation_id="post_meal_plans_draft")
-def draft(data: Draft, claims: Member):
+def draft(data: Draft | UnpricedDraft, claims: Member):
     start = date.fromisoformat(data.week_start)
     with authorized(claims) as (s, user, _):
         uid = user.id
         tools = household.owned_tool_names(s, uid)
         restrictions = weekly_restrictions(s, uid, data.exclude)
         preferences = weekly_profile(s, uid, data.preferences)
-        urgent = list(dict.fromkeys(inventory.names_expiring_between(s, uid, max(start, today_tw()), start+timedelta(days=6))))
-        stock = fridge(s, uid, start, today_tw())
+        if isinstance(data, UnpricedDraft):
+            try:
+                _, days, _ = build_menu(load_catalog(s, []), data.people, tools, restrictions,
+                                         preferences, data.dish_count, allow_freezing=data.allow_freezing)
+            except NoFeasiblePlan as error:
+                fail(422, "NO_FEASIBLE_PLAN", str(error))
+            plan = dict(user_id=uid, week_start=data.week_start, people=data.people, scope="dinner",
+                        budget=None, estimated_total=None, days=order_by_storage(days), purchases=[])
+            return preview(plan, "不估價", data.exclude, bool(data.preferences and preferences.stars), data.preferences)
         offers, catalog = price_inputs(s)
-    urgent = list(dict.fromkeys(canonical(name) for name in urgent))
+    urgent = []
     args = data.budget, data.people, tools, restrictions, offers
     try:
-        total, days, purchases = build_plan(*args, urgent=urgent, catalog=catalog, stock=stock, week=start, profile=preferences)
+        if data.dish_count:
+            total, days, purchases = build_menu(catalog, data.people, tools, restrictions,
+                                          preferences, data.dish_count, offers, data.budget, allow_freezing=data.allow_freezing)
+        else:
+            total, days, purchases = build_plan(*args, catalog=catalog, week=start, profile=preferences)
     except BudgetShortfall as error:
+        if data.dish_count:
+            fail(422, "LOW_BUDGET", f"{error}。可減少每晚道數或提高預算。")
         if error.affordable is not None:
             fail(422, "LOW_BUDGET", f"{error}。目前預算可安排 {error.affordable} 天。")
         for count in range(6, 0, -1):
             try:
-                build_plan(*args, count=count, catalog=catalog, stock=stock, urgent=urgent, week=start, profile=preferences)
+                build_plan(*args, count=count, catalog=catalog, urgent=urgent, week=start, profile=preferences)
                 break
             except NoFeasiblePlan:
                 continue
@@ -142,21 +174,16 @@ def draft(data: Draft, claims: Member):
         if os.getenv("M6_MARKET_CACHE") and refreshing():
             fail(422, "NO_FEASIBLE_PLAN", f"{error} 背景正在更新報價，請稍後再試或調整條件。")
         fail(422, "NO_FEASIBLE_PLAN", str(error))
-    original = list(days)
     # Send only selected dish names in preference order, never the member rating history.
     preferred = None
     if data.preferences and preferences.stars:
         def score(day):
+            if "courses" in day:
+                return sum((c.get("rating") or 0) for c in day["courses"])
             return preferences.score(day["preference_key"], day["preference_features"])
         preferred = [d["title"] for d in sorted(days, key=score, reverse=True) if score(d) > 0]
     days, mode = arrange(days, urgent, preferred, get_llm_client())
-    if stock and applied(original, stock) != applied(days, stock):
-        # An AI reorder may move a meal past the last usable day of a batch.
-        cost = reprice(days, offers, stock, data.budget)
-        if cost and cost[0] <= data.budget:
-            total, purchases = cost
-        else:
-            days, mode = arrange(original, urgent, None, None, preserve_order=True)
+    days = order_by_storage(days)
     plan = dict(user_id=uid, week_start=data.week_start, people=data.people,
                 budget=float(data.budget), estimated_total=int(total), scope="dinner",
                 days=days, purchases=purchases)
@@ -180,6 +207,7 @@ def verified(data, uid):
 
 
 class Swap(Confirmation):
+    course: int | None = Field(default=None, ge=0, le=5, strict=True)
     day: int = Field(ge=1, le=7)
 
 
@@ -190,21 +218,32 @@ def swap(data: Swap, claims: Member):
         plan = payload["plan"]
         enabled = payload.get("enabled", payload["available"])
         profile = weekly_profile(s, user.id, enabled)
-        stock = fridge(s, user.id, date.fromisoformat(plan["week_start"]), today_tw())
         tools = household.owned_tool_names(s, user.id)
         restrictions = weekly_restrictions(s, user.id, payload["exclude"])
-        offers, catalog = price_inputs(s)
+        priced = plan["budget"] is not None
+        offers, catalog = price_inputs(s) if priced else (None, load_catalog(s, []))
     days = plan["days"]
     old = days[data.day-1]
+    if data.course is not None and data.course >= len(old.get("courses", [])):
+        fail(422, "NO_SWAP", "找不到要替換的料理。")
+    if "courses" in old:
+        try:
+            total, days, purchases = build_menu(catalog, plan["people"], tools, restrictions,
+                profile, len(old["courses"])-1, offers, Decimal(str(plan["budget"])) if priced else None, days, data.day, data.course,
+                allow_freezing=old.get("allow_freezing", False))
+        except NoFeasiblePlan as error:
+            fail(422, "NO_SWAP", f"換菜失敗，保留原草稿。{error}")
+        plan.update(days=days, estimated_total=total if priced else None, purchases=purchases)
+        return preview(plan, payload["mode"], payload["exclude"], bool(enabled and profile.stars), enabled)
     previous = old.get("replaced", [])
     fixed = [d["title"] for d in days if d["day"] != data.day]
     try:
         total, choices, purchases = build_plan(
             Decimal(str(plan["budget"])), plan["people"], tools, restrictions, offers,
-            catalog=catalog, stock=stock, swap_day=data.day, profile=profile, previous=previous, fixed=fixed, skip=old["title"], urgent=old["fresh"])
+            catalog=catalog, swap_day=data.day, profile=profile, previous=previous, fixed=fixed, skip=old["title"], urgent=[])
     except NoFeasiblePlan as error:
         fail(422, "NO_SWAP", f"換菜失敗，保留原草稿。{error}")
-    replacement = arrange(choices, old["fresh"], None, None)[0][0]
+    replacement = order_by_storage(arrange(choices, [], None, None)[0])[0]
     replacement["day"] = data.day
     replacement["replaced"] = [name for name in previous if name != old["title"]][-15:] + [old["title"]]
     days[data.day-1] = replacement
@@ -225,15 +264,16 @@ def confirm(data: Confirmation, claims: Member):
         restrictions = weekly_restrictions(s, user.id, payload["exclude"])
         plan = payload["plan"]
         week = MealPlan(owner_id=user.id, budget=plan["budget"], people=plan["people"], estimated_total=plan["estimated_total"],
-                        days=plan["days"], purchases=plan["purchases"], week_start=plan["week_start"], scope=plan["scope"],
+                        days=plan["days"], purchases=plan["purchases"], week_start=date.fromisoformat(plan["week_start"]), scope=plan["scope"],
                         draft_signature=data.signature)
         try:
-            week.ensure_still_allowed(lambda day: not (blocked(profile, day.get("preference_key"), day["title"])
-                                                        or saved_day_conflicts(day, restrictions)))
+            week.ensure_still_allowed(lambda day: all(
+                not blocked(profile, item.get("preference_key"), item["title"])
+                and not saved_day_conflicts(item, restrictions)
+                for item in day.get("courses", [day])))
         except PlanChanged as exc:
             fail(exc.status, exc.code, exc.message)
         plans.add(week)
-        plans.trim_history(user.id)
         return ok({"id": week.id})
 
 

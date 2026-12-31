@@ -25,6 +25,10 @@ EXTENSION_ROUTES={
     ("/meal-plans/draft","post"):"post_meal_plans_draft",
     ("/meal-plans/swap","post"):"post_meal_plans_swap",
     ("/meal-plans/confirm","post"):"post_meal_plans_confirm",
+    ("/meal-plans/{id}/apply/{start}","post"):"apply_weekly_plan",
+    ("/meal-plans/{id}/apply/{start}","delete"):"unassign_weekly_plan",
+    ("/meal-plans/{id}/weeks","get"):"weekly_plan_weeks",
+    ("/meal-plans/{id}","delete"):"delete_weekly_plan",
     ("/meal-plans/week/{start}","get"):"get_meal_plans_week_start",
     ("/meal-plans","get"):"get_meal_plans",
 }

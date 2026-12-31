@@ -163,4 +163,25 @@ def serve_postgres(dist, username, password, tag):
             server.should_exit=True
             thread.join(10)
             sock.close()
+            with transaction() as s:
+                s.query(RecipeCatalog).filter_by(source="e2e-weekly-"+tag).delete()
             engine().dispose()
+
+
+def seed_weekly_catalog(tag):
+    """Only after the recommendation scenario, so its second batch stays unchanged."""
+    from backend.kernel.db import database_url, transaction
+    from backend.models import RecipeCatalog
+
+    assert_target(database_url())
+    with transaction() as s:
+        for index in range(10):
+            staple = index < 3
+            name = "白米" if staple else "紅蘿蔔"
+            title = f"合成{index}號飯" if staple else f"合成紅蘿蔔{index}號"
+            s.add(RecipeCatalog(source="e2e-weekly-"+tag, external_id=str(index+2),
+                                source_url=f"https://example.invalid/weekly/{index}",
+                                source_license="E2E_TEST_ONLY", title=title, cuisine_tag="台式", tags=[],
+                                ingredients=[{"name":name,"quantity":100,"unit":"克"}],
+                                steps=["合成測試步驟，不作料理指導"], required_kitchenware=["電鍋"],
+                                servings=2, minutes=10, difficulty="easy"))
